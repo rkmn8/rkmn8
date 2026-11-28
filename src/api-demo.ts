@@ -250,6 +250,7 @@ export function demoApi(): Api {
       db.roster.push(created); save(); return created;
     },
     async emailInvite(id) { db.roster.find((r) => r.id === id)!.invited_at = new Date().toISOString(); save(); return 'invite'; },
+    async linkRoster(id, profileId) { db.roster.find((r) => r.id === id)!.profile_id = profileId; save(); },
     async markInvited(id) { db.roster.find((r) => r.id === id)!.invited_at = new Date().toISOString(); save(); },
   };
 }

@@ -58,6 +58,8 @@ export interface Api {
   /** Email invite via invite-member; returns what was sent. */
   emailInvite(rosterId: string): Promise<'invite' | 'code' | 'already_member'>;
   markInvited(rosterId: string): Promise<void>;
+  /** Link a roster entry to an app account (or unlink with null). Officers only. */
+  linkRoster(rosterId: string, profileId: string | null): Promise<void>;
 }
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;

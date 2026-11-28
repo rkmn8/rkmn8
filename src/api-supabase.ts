@@ -227,6 +227,9 @@ export function supabaseApi(url: string, key: string): Api {
       }
       return data.mode;
     },
+    async linkRoster(rosterId, profileId) {
+      must(await sb.rpc('link_roster_member', { p_roster_id: rosterId, p_profile_id: profileId }));
+    },
     async markInvited(rosterId) {
       must(await sb.from('roster').update({ invited_at: new Date().toISOString() }).eq('id', rosterId));
     },

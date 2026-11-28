@@ -512,3 +512,6 @@ ol { padding-left: 20px; } ol li { margin-bottom: 6px; }
 .lb-btn:focus:not(:focus-visible) { outline: none; }
 
 .sync-h { font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold); margin: 10px 0 0; }
+
+.link-box { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
+.link-box select { flex: 1; min-width: 0; }

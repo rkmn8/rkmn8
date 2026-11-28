@@ -152,6 +152,7 @@ export function RosterManager() {
       {editing && (
         <RosterEditor
           initial={editing}
+          linkedIds={new Set((rows ?? []).map((r) => r.profile_id).filter((x): x is string => !!x))}
           onClose={() => setEditing(null)}
           onSaved={(row) => { setEditing(row); load(); }}
         />
@@ -160,8 +161,8 @@ export function RosterManager() {
   );
 }
 
-function RosterEditor({ initial, onClose, onSaved }: {
-  initial: Partial<RosterRow>; onClose(): void; onSaved(row: RosterRow): void;
+function RosterEditor({ initial, linkedIds, onClose, onSaved }: {
+  initial: Partial<RosterRow>; linkedIds: Set<string>; onClose(): void; onSaved(row: RosterRow): void;
 }) {
   const { members, reloadMembers, toast } = useClub();
   const { busy, run } = useAction();
@@ -213,11 +214,43 @@ function RosterEditor({ initial, onClose, onSaved }: {
   }));
 
   const joined = !!linked?.joined_at;
+  // App accounts not tied to anyone on the roster (e.g. signed in with a different email than the roster has)
+  const unlinkedAccounts = [...members.values()]
+    .filter((m) => m.joined_at && m.status !== 'inactive' && !linkedIds.has(m.id) && m.email !== 'mn8@redknightsmc.com')
+    .sort((a, b) => (a.full_name || a.email).localeCompare(b.full_name || b.email));
+  const [pick, setPick] = useState('');
+  const link = (profileId: string | null) => run(async () => {
+    await api.linkRoster(initial.id!, profileId);
+    await reloadMembers();
+    onSaved({ ...(initial as RosterRow), ...f, profile_id: profileId } as RosterRow);
+  }, profileId ? 'Linked. They now show as on the app.' : 'Unlinked');
   return (
     <Sheet title={isNew ? 'Add member' : `${initial.first_name} ${initial.last_name}`} onClose={onClose}>
       {!isNew && (
         <div className="invite-box">
           <div className="eyebrow">{joined ? 'On the app' : initial.invited_at ? `Invited ${timeAgo(initial.invited_at)}` : 'Invite to the app'}</div>
+          {linked && (
+            <p className="muted small">
+              Signed in as <b>{linked.email}</b>
+              {f.email && linked.email !== f.email.toLowerCase() && <> (roster email differs)</>}
+              {' · '}<button className="link danger-text" disabled={busy}
+                onClick={() => confirm('Unlink this app account from the roster entry?') && link(null)}>Unlink</button>
+            </p>
+          )}
+          {!linked && f.active && unlinkedAccounts.length > 0 && (
+            <div className="link-box">
+              <span className="small">Already on the app with a different email? Link their account:</span>
+              <div className="row gap">
+                <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="App account">
+                  <option value="">Choose an app account…</option>
+                  {unlinkedAccounts.map((m) => (
+                    <option key={m.id} value={m.id}>{m.full_name || '(no name)'} · {m.email}</option>
+                  ))}
+                </select>
+                <button className="btn small" disabled={busy || !pick} onClick={() => link(pick)}>Link</button>
+              </div>
+            </div>
+          )}
           {!joined && f.active && (
             <>
               <div className="btn-row">
