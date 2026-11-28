@@ -25,6 +25,8 @@ export interface AppConfig {
   intro_title: string;
   intro: string;
   dues_first_year: number | null;
+  /** Added to first-year dues when the applicant adds a social member. */
+  social_member_dues?: number | null;
   dues_text: string;
   application_fee_active: number | null;
   application_fee_social: number | null;
@@ -83,6 +85,14 @@ export interface Application {
 
 export const DEFAULT_INVITE_SMS =
   "Hi {first}, you're invited to join the MN Red Knights Chapter 8! Read about the club and fill out your membership application here: {link}";
+
+/** First-year dues for this application: base dues plus a social member if they added one. */
+export function duesFor(c: AppConfig, a: Record<string, string>) {
+  const base = c.dues_first_year ?? null;
+  const social = a.add_social === 'Yes' && c.social_member_dues != null ? Number(c.social_member_dues) : 0;
+  return { base, social, total: base == null ? null : Number(base) + social };
+}
+export const money = (n: number) => `$${n.toFixed(2)}`;
 
 export const visible = (f: FormField, a: Record<string, string>) =>
   f.enabled !== false && (!f.showIf || a[f.showIf.key] === f.showIf.equals);

@@ -2,9 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
 import { loadApplication, submitApplication } from './client';
 import { SignaturePad, type SignaturePadHandle } from './SignaturePad';
-import { visible, type ApplyLoad, type FormField } from './types';
+import { duesFor, money, visible, type ApplyLoad, type FormField } from './types';
 
-const money = (n: number) => `$${n.toFixed(2)}`;
 const digits = (p: string) => p.replace(/[^\d+]/g, '');
 const today = () => new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 
@@ -64,7 +63,11 @@ export function ApplyPage({ token }: { token: string }) {
           <h2>{done ? 'Application received' : 'We have your application'}</h2>
           <p>Thank you{answers.first_name ? `, ${answers.first_name}` : ''}! The chapter officers will review your application and get in touch.</p>
           {c.dues_first_year != null && (
-            <p className="muted">First-year dues are {money(c.dues_first_year)}. Make checks payable to <b>{c.payable_to}</b>. {c.payment_note}</p>
+            <p className="muted">
+              Your first-year dues are <b>{money(duesFor(c, answers).total!)}</b>
+              {duesFor(c, answers).social > 0 && <> ({money(Number(c.dues_first_year))} + {money(duesFor(c, answers).social)} for your social member)</>}.
+              {' '}Make checks payable to <b>{c.payable_to}</b>. {c.payment_note}
+            </p>
           )}
           <Contacts data={data} />
         </div>
@@ -134,6 +137,9 @@ export function ApplyPage({ token }: { token: string }) {
         {c.dues_first_year != null && (
           <div className="apply-dues"><b>{money(c.dues_first_year)}</b><span>first year, includes your patches</span></div>
         )}
+        {c.social_member_dues != null && (
+          <p className="apply-addon">Adding a social member (spouse, partner or family): <b>+{money(Number(c.social_member_dues))}</b> first year</p>
+        )}
         <p>{c.dues_text}</p>
         {(c.application_fee_active != null || c.application_fee_social != null) && (
           <ul className="apply-fees">
@@ -179,6 +185,18 @@ export function ApplyPage({ token }: { token: string }) {
             </fieldset>
           );
         })}
+
+        {c.dues_first_year != null && (() => {
+          const d = duesFor(c, answers);
+          return (
+            <div className="apply-card dues-total" aria-live="polite">
+              <div className="dues-line"><span>First-year dues</span><b>{money(Number(d.base))}</b></div>
+              {d.social > 0 && <div className="dues-line"><span>Social member</span><b>+{money(d.social)}</b></div>}
+              <div className="dues-line total"><span>Your total</span><b>{money(d.total!)}</b></div>
+              <span className="muted small">Make checks payable to {c.payable_to}. Nothing is charged online.</span>
+            </div>
+          );
+        })()}
 
         <fieldset className="apply-card">
           <legend>Sign</legend>

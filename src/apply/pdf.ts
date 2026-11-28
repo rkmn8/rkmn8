@@ -1,6 +1,6 @@
 // Builds the signed membership application as a PDF (loaded only when an officer needs it).
 import type { Application, Prospect } from './types';
-import { visible } from './types';
+import { duesFor, visible } from './types';
 
 const fmt = (iso: string, time = false) =>
   new Date(iso).toLocaleString('en-US', {
@@ -68,7 +68,11 @@ export async function buildApplicationPdf(p: Prospect, a: Application, decision:
 
   // Terms as shown to the applicant
   heading('Club terms at the time of signing');
-  if (cfg.dues_first_year != null) text(`First-year dues: $${Number(cfg.dues_first_year).toFixed(2)}. ${cfg.dues_text}`, 9.5);
+  if (cfg.dues_first_year != null) {
+    const d = duesFor(cfg, a.answers);
+    text(`First-year dues for this application: $${d.total!.toFixed(2)}${d.social ? ` ($${Number(d.base).toFixed(2)} + $${d.social.toFixed(2)} social member)` : ''}`, 10, 'bold');
+    text(cfg.dues_text, 9.5);
+  }
   if (cfg.application_fee_active != null) text(`Active & Associate application fee: $${Number(cfg.application_fee_active).toFixed(2)}`, 9.5);
   if (cfg.application_fee_social != null) text(`Social member application fee: $${Number(cfg.application_fee_social).toFixed(2)}`, 9.5);
   text(`Make checks payable to: ${cfg.payable_to}`, 9.5);

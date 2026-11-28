@@ -183,36 +183,6 @@
           "enabled": true
         },
         {
-          "key": "dept_address",
-          "label": "Department mailing address",
-          "type": "text",
-          "required": false,
-          "enabled": true
-        },
-        {
-          "key": "dept_city",
-          "label": "Department city",
-          "type": "text",
-          "required": false,
-          "enabled": true
-        },
-        {
-          "key": "dept_state",
-          "label": "Department state",
-          "type": "text",
-          "required": false,
-          "enabled": true,
-          "maxlength": 2
-        },
-        {
-          "key": "dept_zip",
-          "label": "Department zip",
-          "type": "text",
-          "required": false,
-          "enabled": true,
-          "inputmode": "numeric"
-        },
-        {
           "key": "chief_name",
           "label": "Chief / supervisor",
           "type": "text",
@@ -232,28 +202,6 @@
       "id": "motorcycle",
       "title": "Your motorcycle",
       "fields": [
-        {
-          "key": "moto_make",
-          "label": "Make",
-          "type": "text",
-          "required": false,
-          "enabled": true,
-          "placeholder": "Harley-Davidson"
-        },
-        {
-          "key": "moto_model",
-          "label": "Model",
-          "type": "text",
-          "required": false,
-          "enabled": true
-        },
-        {
-          "key": "moto_year",
-          "label": "Year",
-          "type": "number",
-          "required": false,
-          "enabled": true
-        },
         {
           "key": "moto_endorsement",
           "label": "Do you have a current motorcycle endorsement?",
@@ -390,5 +338,6 @@
         }
       ]
     }
-  ]
+  ],
+  "social_member_dues": 110
 }

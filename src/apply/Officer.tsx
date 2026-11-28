@@ -7,7 +7,7 @@ import { INVITE_TEXT } from '../screens/Roster';
 import { timeAgo } from '../util';
 import { applicationFileName, buildApplicationPdf } from './pdf';
 import {
-  DEFAULT_INVITE_SMS, visible, type AppConfig, type Application, type FieldType, type FormField, type Prospect, type ProspectStatus,
+  DEFAULT_INVITE_SMS, duesFor, money, visible, type AppConfig, type Application, type FieldType, type FormField, type Prospect, type ProspectStatus,
 } from './types';
 
 const digits = (p: string | null | undefined) => (p ?? '').replace(/[^\d+]/g, '');
@@ -239,8 +239,15 @@ function ProspectSheet({ p, cfg, canManage, onClose, onChanged }: {
 
 function ApplicationView({ app }: { app: Application }) {
   const cfg = app.form_snapshot.config;
+  const d = duesFor(cfg, app.answers);
   return (
     <div className="app-view">
+      {d.total != null && (
+        <div className="app-dues">
+          First-year dues: <b>{money(d.total)}</b>
+          {d.social > 0 && <span className="muted"> ({money(Number(d.base))} + {money(d.social)} social member)</span>}
+        </div>
+      )}
       {cfg.sections.map((s) => {
         const fields = s.fields.filter((f) => visible(f, app.answers) && app.answers[f.key]);
         if (!fields.length) return null;
@@ -286,7 +293,7 @@ export function ApplicationSettings() {
     const sections = c.sections.map((s, i) => i !== si ? s : { ...s, fields: s.fields.map((f, j) => (j === fi ? { ...f, ...patch } : f)) });
     return { ...c, sections };
   });
-  const money = (v: string) => (v.trim() === '' ? null : Math.max(0, Number(v.replace(/[^\d.]/g, '')) || 0));
+  const money_ = (v: string) => (v.trim() === '' ? null : Math.max(0, Number(v.replace(/[^\d.]/g, '')) || 0));
   const fieldCount = useMemo(() => cfg?.sections.reduce((n, s) => n + s.fields.filter((f) => f.enabled).length, 0) ?? 0, [cfg]);
 
   if (!cfg) return <div className="screen"><p className="muted">Loading…</p></div>;
@@ -304,13 +311,14 @@ export function ApplicationSettings() {
       <fieldset className="card form" disabled={ro}>
         <legend className="eyebrow">Dues &amp; fees</legend>
         <div className="two">
-          <label>First-year dues ($)<input inputMode="decimal" value={cfg.dues_first_year ?? ''} onChange={(e) => set('dues_first_year', money(e.target.value))} /></label>
+          <label>First-year dues ($)<input inputMode="decimal" value={cfg.dues_first_year ?? ''} onChange={(e) => set('dues_first_year', money_(e.target.value))} /></label>
           <label>Make checks payable to<input value={cfg.payable_to} onChange={(e) => set('payable_to', e.target.value)} /></label>
         </div>
+        <label>Social member adds ($, first year)<input inputMode="decimal" placeholder="none" value={cfg.social_member_dues ?? ''} onChange={(e) => set('social_member_dues', money_(e.target.value))} /></label>
         <label>Dues details<textarea rows={3} value={cfg.dues_text} onChange={(e) => set('dues_text', e.target.value)} /></label>
         <div className="two">
-          <label>Active/Associate app fee ($)<input inputMode="decimal" placeholder="none" value={cfg.application_fee_active ?? ''} onChange={(e) => set('application_fee_active', money(e.target.value))} /></label>
-          <label>Social app fee ($)<input inputMode="decimal" placeholder="none" value={cfg.application_fee_social ?? ''} onChange={(e) => set('application_fee_social', money(e.target.value))} /></label>
+          <label>Active/Associate app fee ($)<input inputMode="decimal" placeholder="none" value={cfg.application_fee_active ?? ''} onChange={(e) => set('application_fee_active', money_(e.target.value))} /></label>
+          <label>Social app fee ($)<input inputMode="decimal" placeholder="none" value={cfg.application_fee_social ?? ''} onChange={(e) => set('application_fee_social', money_(e.target.value))} /></label>
         </div>
         <label>How to pay<textarea rows={2} value={cfg.payment_note} onChange={(e) => set('payment_note', e.target.value)} /></label>
       </fieldset>

@@ -603,3 +603,12 @@ ol { padding-left: 20px; } ol li { margin-bottom: 6px; }
 }
 fieldset.card { min-width: 0; }
 fieldset.card legend.eyebrow { padding: 0 4px; }
+
+/* Dues total on the application */
+.apply-addon { margin: 0; color: #d9d4cc; }
+.dues-total { gap: 8px; border-color: rgba(224, 176, 64, 0.45); }
+.dues-line { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; }
+.dues-line span { color: #c9c3ba; }
+.dues-line.total { padding-top: 8px; border-top: 1px solid var(--line-2); font-size: 18px; }
+.dues-line.total b { font: 700 26px/1 var(--head); color: var(--gold-hi); }
+.app-dues { padding: 10px 12px; border: 1px solid rgba(224, 176, 64, 0.4); border-radius: var(--r); font-size: 15px; }
