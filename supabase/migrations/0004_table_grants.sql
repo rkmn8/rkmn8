@@ -5,3 +5,9 @@ grant select, insert, update, delete on
   public.profiles, public.officer_seats, public.events, public.headlines, public.posts,
   public.photos, public.documents, public.push_subscriptions, public.club_settings
 to authenticated;
+
+-- Default privileges included TRUNCATE, which bypasses row-level security. Remove it (and the other unused ones).
+revoke truncate, references, trigger on
+  public.profiles, public.officer_seats, public.events, public.headlines, public.posts,
+  public.photos, public.documents, public.push_subscriptions, public.club_settings, public.push_keys
+from anon, authenticated;
