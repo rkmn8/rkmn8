@@ -2,22 +2,26 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { resetDemo } from '../api-demo';
 import { Avatar, displayName, Sheet, useAction, useClub } from '../club';
-import { enablePush, pushState, type PushState } from '../push';
+import { disablePush, enablePush, pushState, type PushState } from '../push';
+import { Directory, RosterManager } from './Roster';
+import { IphoneCard } from './IphoneCard';
 import type { Doc, Profile, Seat } from '../types';
-import { IBell, IChevron, IDoc, IInstall, IMail, IOut, IPhone, IShield, IStar, IText, IUser, IUsers, ISearch } from '../icons';
+import { IBell, IChevron, IDoc, IInstall, IMail, IOut, IPhone, IShield, IStar, IText, IUser, IUsers } from '../icons';
 import { fmtDate } from '../util';
 
-type Page = 'officers' | 'directory' | 'bylaws' | 'profile' | 'members' | null;
+type Page = 'officers' | 'directory' | 'bylaws' | 'profile' | 'members' | 'roster' | null;
 
 export function MoreScreen({ page, go }: { page: Page; go(p: Page): void }) {
   const { isOfficer, members } = useClub();
-  const pendingCount = [...members.values()].filter((m) => m.status === 'pending').length;
+  // Only people who verified their code (not abandoned sign-in attempts)
+  const pendingCount = [...members.values()].filter((m) => m.status === 'pending' && m.joined_at).length;
 
   if (page === 'officers') return <Officers />;
   if (page === 'directory') return <Directory />;
   if (page === 'bylaws') return <Bylaws />;
   if (page === 'profile') return <MyProfile />;
   if (page === 'members' && isOfficer) return <ManageMembers />;
+  if (page === 'roster' && isOfficer) return <RosterManager />;
 
   return (
     <div className="screen">
@@ -31,8 +35,11 @@ export function MoreScreen({ page, go }: { page: Page; go(p: Page): void }) {
         <>
           <h3 className="section-title">Officers only</h3>
           <div className="menu card">
+            <button onClick={() => go('roster')}>
+              <IUsers /> Roster &amp; invites <span className="chev"><IChevron /></span>
+            </button>
             <button onClick={() => go('members')}>
-              <IShield /> Approve &amp; manage members {pendingCount > 0 && <span className="pill">{pendingCount} new</span>}
+              <IShield /> Approvals &amp; officer rights {pendingCount > 0 && <span className="pill">{pendingCount} new</span>}
               <span className="chev"><IChevron /></span>
             </button>
           </div>
@@ -106,8 +113,8 @@ function SeatEditor({ seats, onClose }: { seats: Seat[]; onClose(): void }) {
             <button type="button" className="icon-btn" aria-label="Remove seat" onClick={() => setRows(rows.filter((_, j) => j !== i))}>✕</button>
           </div>
         ))}
-        <label>Add a seat <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="e.g. Secretary, Sgt at Arms" /></label>
-        <p className="muted small">Holding a seat here is just for display. To let someone post headlines and events, make them an officer under “Approve &amp; manage members”.</p>
+        <label>Add a seat <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="e.g. Sgt at Arms" /></label>
+        <p className="muted small">Holding a seat here is just for display. To let someone post headlines and events, make them an officer under “Approvals &amp; officer rights”.</p>
         <button className="btn" disabled={busy}>Save</button>
       </form>
     </Sheet>
@@ -120,29 +127,6 @@ function Contact({ p }: { p: Profile }) {
       {p.show_phone && p.phone && <a href={`tel:${p.phone.replace(/[^\d+]/g, '')}`}><IPhone /> Call</a>}
       {p.show_phone && p.phone && <a href={`sms:${p.phone.replace(/[^\d+]/g, '')}`}><IText /> Text</a>}
       {p.show_email && <a href={`mailto:${p.email}`}><IMail /> Email</a>}
-    </div>
-  );
-}
-
-function Directory() {
-  const { members } = useClub();
-  const [q, setQ] = useState('');
-  const list = [...members.values()]
-    .filter((m) => m.status === 'active')
-    .filter((m) => `${m.full_name} ${m.road_name}`.toLowerCase().includes(q.toLowerCase()));
-  return (
-    <div className="screen">
-      <input className="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${list.length} members…`} />
-      {list.map((m) => (
-        <div key={m.id} className="card person">
-          <Avatar p={m} size={48} />
-          <div className="grow">
-            <b>{m.full_name || m.email}</b>
-            {m.road_name && <div className="muted small">“{m.road_name}”</div>}
-            <Contact p={m} />
-          </div>
-        </div>
-      ))}
     </div>
   );
 }
@@ -206,22 +190,37 @@ function MyProfile() {
     <div className="screen">
       <div className="card form">
         <div className="eyebrow"><IBell width={14} height={14} style={{ verticalAlign: '-2px' }} /> Notifications</div>
-        {push === 'on' && <p>✅ Notifications are on for this phone.</p>}
+        {push === 'on' && (
+          <>
+            <p className="ok-line">Notifications are on for this phone.</p>
+            <button className="btn ghost small" disabled={busy}
+              onClick={() => run(async () => { await disablePush(); setPush(await pushState()); }, 'Notifications off for this phone')}>
+              Turn off on this phone
+            </button>
+          </>
+        )}
         {push === 'off' && (
           <button className="btn" disabled={busy} onClick={() => run(async () => { await enablePush(); setPush(await pushState()); }, 'Notifications on')}>
-            <IBell width={18} height={18} /> Turn on notifications
+            <IBell width={18} height={18} /> Enable notifications
           </button>
         )}
-        {push === 'needs-install' && <p>On iPhone, first add this app to your Home Screen (see “Install the app” on the More tab), then open it from there and come back here.</p>}
-        {push === 'denied' && <p>Notifications are blocked. Turn them on in your phone’s Settings for this app, then reopen it.</p>}
-        {push === 'unsupported' && <p>This browser can’t receive notifications. Try Chrome on Android or Safari on iPhone.</p>}
+        {push === 'needs-install' && <IphoneCard inline />}
+        {push === 'denied' && <p>Notifications are blocked for this app. Turn them on in your phone’s Settings, then reopen RKMN8.</p>}
+        {push === 'unsupported' && <p>This browser can’t receive notifications. Use Chrome on Android, or Safari on iPhone after adding the app to your Home Screen.</p>}
+        <label className="check">
+          <input type="checkbox" checked={!me.mute_chat} disabled={busy}
+            onChange={(e) => run(async () => { await api.updateMe({ ...me, mute_chat: !e.target.checked }); await reloadMe(); },
+              e.target.checked ? 'Chat alerts on' : 'Chat muted')} />
+          Alert me about new Chat posts
+        </label>
+        <p className="muted small">Dispatches and new calendar events always come through.</p>
       </div>
 
       <form
         className="card form"
         onSubmit={(e) => {
           e.preventDefault();
-          run(async () => { await api.updateMe(f); await reloadMe(); await reloadMembers(); }, 'Saved');
+          run(async () => { await api.updateMe({ ...f, mute_chat: me.mute_chat }); await reloadMe(); await reloadMembers(); }, 'Saved');
         }}
       >
         <div className="row gap">
@@ -246,8 +245,8 @@ function ManageMembers() {
   const { me, members, reloadMembers } = useClub();
   const { busy, run } = useAction();
   const all = [...members.values()];
-  const pending = all.filter((m) => m.status === 'pending');
-  const active = all.filter((m) => m.status === 'active');
+  const pending = all.filter((m) => m.status === 'pending' && m.joined_at);
+  const active = all.filter((m) => m.status === 'active' && m.joined_at);
   const inactive = all.filter((m) => m.status === 'inactive');
   const act = (fn: () => Promise<void>, msg: string) => run(async () => { await fn(); await reloadMembers(); }, msg);
 
@@ -265,7 +264,7 @@ function ManageMembers() {
   return (
     <div className="screen">
       <h3 className="section-title">Waiting for approval ({pending.length})</h3>
-      {!pending.length && <p className="muted">No one waiting. New people appear here after they sign in for the first time.</p>}
+      {!pending.length && <p className="muted">No one waiting. People who aren’t on the roster show up here after they sign in. Roster members are approved automatically.</p>}
       {pending.map((m) => (
         <Row key={m.id} m={m}>
           <button className="btn small" disabled={busy} onClick={() => act(() => api.updateMember(m.id, { status: 'active' }), 'Approved')}>Approve</button>
@@ -273,7 +272,7 @@ function ManageMembers() {
         </Row>
       ))}
 
-      <h3 className="section-title">Members ({active.length})</h3>
+      <h3 className="section-title">On the app ({active.length})</h3>
       {active.map((m) => (
         <Row key={m.id} m={m}>
           {m.role === 'officer' ? <span className="pill">Officer</span> : null}

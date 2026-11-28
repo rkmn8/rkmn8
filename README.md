@@ -14,9 +14,21 @@ The members-only app for the chapter. It's an installable web app (PWA) that wor
 - Backend: Supabase project `rkmn8` (Postgres with row-level security, Auth with emailed 6-digit codes, Storage, Edge Functions).
 
 ## How access works
-- Anyone can sign in with their email. New accounts start as **pending** and see nothing until an officer approves them (More → Approve & manage members).
-- The club email `mn8@redknightsmc.com` becomes an officer automatically. Sign in with it first, then approve everyone else.
-- Officers can post dispatches and events, approve photos, edit officer seats, upload documents and manage members.
+- **The roster is the invite list.** Officers manage it under More → Roster & invites, which includes home addresses (officers only). Anyone whose email is on the active roster is approved automatically the first time they sign in, and members with an office get officer rights.
+- Members see everyone on the roster in the directory, without addresses. People who haven't signed in yet are marked "not on the app yet".
+- Anyone not on the roster can still sign in, but stays **pending** until an officer approves them. Officers get a push alert when that happens.
+- Invites: **Text invite** opens the officer's own Messages app with the invite filled in. **Email invite** is sent from the club address through Supabase (`invite-member` → `inviteUserByEmail`, using the "Invite user" template with a 6-digit code). If that email fails, the app offers a `mailto:` fallback.
+- `mn8@redknightsmc.com` is always an officer.
+
+## Push notifications
+- Free Web Push using VAPID keys. The public key is in `.env.production`. The private key exists **only** as the Supabase Edge Function secret `VAPID_PRIVATE_KEY`.
+- `send-push` alerts:
+  - New dispatch → members
+  - New event → members
+  - New chat post → members who haven't muted chat
+  - New pending sign-up → officers
+  - Officers can also send directly to all members, to officers only, or to one member.
+- On iPhone, push only works after **Add to Home Screen** (iOS 16.4+). The app shows iPhone users a how-to card.
 
 ## Local development
 ```bash
@@ -26,14 +38,15 @@ npm run dev        # with no .env.local this runs in demo mode with sample data
 To develop against the real project, copy `.env.production` to `.env.local`.
 
 ## Backend
-- `supabase/migrations/`: the database schema. These have been applied to the live project in order.
-- `supabase/functions/notify`: sends push notifications. It generates its own key pair on first use and stores it in `push_keys`, a table only the server can read.
-- `supabase/functions/calendar`: the private `.ics` feed members subscribe to. It's protected by a club token, which officers can reset from the Sync screen.
+- `supabase/migrations/`: named `<version>_<name>.sql` to match the live project's migration history.
+- `supabase/functions/send-push`: push alerts (needs the `VAPID_PRIVATE_KEY` secret).
+- `supabase/functions/invite-member`: emails an invite to a roster member. Officers only.
+- `supabase/functions/calendar`: the private `.ics` feed. It's protected by a club token, which officers can reset from the Sync screen.
+- `supabase/functions/notify`: retired stub, replaced by `send-push`.
 
-The Supabase URL and publishable key in `.env.production` are public by design. Never put the service-role key in this repo.
+The Supabase URL, publishable key and VAPID *public* key in `.env.production` are public by design. Never commit the service-role key or the VAPID private key.
 
 ---
-
 ## Hi there 👋
 
 <!--

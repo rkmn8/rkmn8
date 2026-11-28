@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
 import { Sheet, useAction, useClub } from '../club';
 import { IChevron, IChevronL, IClock, IDownload, IEdit, INav, IPin, IPlus, ISync } from '../icons';
+import { IphoneCard } from './IphoneCard';
 import { CATEGORY, type ClubEvent, type EventCategory } from '../types';
 import {
   dayKey, downloadIcs, fmtDate, fmtTime, fmtWhen, fromLocalInput, googleCalUrl, mapsUrl, sameDay, toLocalInput,
@@ -67,6 +68,7 @@ export function CalendarScreen({ openId, onOpen }: { openId: string | null; onOp
 
   return (
     <div className="screen">
+      <IphoneCard />
       {nextRide && <RideCountdown ev={nextRide} onOpen={() => onOpen(nextRide.id)} />}
 
       <div className="row gap">
@@ -332,7 +334,7 @@ function EventForm({
         });
       }
     }
-    if (f.notify) await api.notify('event', id).catch(() => {});
+    if (f.notify) await api.sendPush('event', id);
     onSaved(id);
   }
 

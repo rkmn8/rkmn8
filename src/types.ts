@@ -12,7 +12,45 @@ export interface Profile {
   status: MemberStatus;
   show_phone: boolean;
   show_email: boolean;
+  mute_chat: boolean;
+  joined_at: string | null;
 }
+
+/** Directory row (get_roster_directory): no home addresses. */
+export interface DirectoryEntry {
+  id: string;
+  first_name: string;
+  last_name: string;
+  email: string | null;
+  phone: string | null;
+  city: string | null;
+  category: string | null;
+  office: string | null;
+  member_since: string | null;
+  profile_id: string | null;
+  has_account: boolean;
+}
+
+/** Full roster row: officers only. */
+export interface RosterRow {
+  id: string;
+  first_name: string;
+  last_name: string;
+  email: string | null;
+  phone: string | null;
+  address: string | null;
+  city: string | null;
+  state: string | null;
+  zip: string | null;
+  category: string | null;
+  office: string | null;
+  member_since: string | null;
+  active: boolean;
+  profile_id: string | null;
+  invited_at: string | null;
+}
+
+export type PushType = 'headline' | 'event' | 'chat' | 'signup';
 
 export interface Seat {
   id: string;

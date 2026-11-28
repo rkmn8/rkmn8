@@ -58,7 +58,7 @@ function HeadlineForm({ onClose, onDone }: { onClose(): void; onDone(): void }) 
           run(async () => {
             if (!title.trim()) throw new Error('Add a headline');
             const id = await api.createHeadline(title.trim(), body.trim());
-            await api.notify('headline', id).catch(() => {});
+            await api.sendPush('headline', id);
             onDone();
           }, 'Sent to all members');
         }}
@@ -102,7 +102,7 @@ export function FeedScreen() {
         onSubmit={(e) => {
           e.preventDefault();
           if (!text.trim()) return;
-          run(async () => { await api.createPost(text.trim(), null); setText(''); load(); });
+          run(async () => { const id = await api.createPost(text.trim(), null); setText(''); load(); api.sendPush('chat', id); });
         }}
       >
         <Avatar p={me} size={36} />
@@ -143,7 +143,7 @@ export function FeedScreen() {
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (!reply.trim()) return;
-                  run(async () => { await api.createPost(reply.trim(), p.id); setReply(''); setReplyTo(null); load(); });
+                  run(async () => { const id = await api.createPost(reply.trim(), p.id); setReply(''); setReplyTo(null); load(); api.sendPush('chat', id); });
                 }}
               >
                 <input value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Write a reply…" autoFocus />

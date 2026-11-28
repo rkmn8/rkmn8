@@ -19,7 +19,8 @@ const TABS: { id: Tab; label: string; title: string; Icon: typeof ICalendar }[] 
   { id: 'more', label: 'More', title: 'Chapter 8', Icon: IMore },
 ];
 const SUBTITLES: Record<string, string> = {
-  officers: 'Officers', directory: 'Members', bylaws: 'Bylaws & Docs', profile: 'My Profile', members: 'Manage Members',
+  officers: 'Officers', directory: 'Members', bylaws: 'Bylaws & Docs', profile: 'My Profile', members: 'Approvals',
+  roster: 'Roster & Invites',
 };
 
 function parseHash() {
@@ -146,6 +147,7 @@ function SignIn() {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [step, setStep] = useState<'email' | 'code'>('email');
+  const [haveCode, setHaveCode] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
@@ -156,7 +158,7 @@ function SignIn() {
     try {
       if (step === 'email') {
         if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error('Enter a valid email');
-        await api.sendCode(email);
+        if (!haveCode) await api.sendCode(email);
         setStep('code');
       } else {
         await api.verifyCode(email, code);
@@ -178,11 +180,19 @@ function SignIn() {
         {step === 'email' ? (
           <>
             <label>Email<input type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoFocus /></label>
-            <button className="btn" disabled={busy}>{busy ? 'Sending…' : 'Send my sign-in code'}</button>
+            <button className="btn" disabled={busy}>
+              {busy ? 'Sending…' : haveCode ? 'Next: enter my code' : 'Send my sign-in code'}
+            </button>
+            <button type="button" className="link" onClick={() => setHaveCode(!haveCode)}>
+              {haveCode ? 'I need a new code' : 'Already have a code? (from an invite email)'}
+            </button>
           </>
         ) : (
           <>
-            <p className="muted">We emailed a 6-digit code to <b>{email}</b>.{api.demo && ' (Demo: type any 6 digits.)'}</p>
+            <p className="muted">
+              {haveCode ? <>Enter the 6-digit code from your email to <b>{email}</b>.</> : <>We emailed a 6-digit code to <b>{email}</b>.</>}
+              {api.demo && ' (Demo: type any 6 digits.)'}
+            </p>
             <input className="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="••••••" autoFocus aria-label="Sign-in code" />
             <button className="btn" disabled={busy || code.length < 6}>{busy ? 'Checking…' : 'Sign in'}</button>
@@ -191,7 +201,7 @@ function SignIn() {
         )}
         {err && <p className="error">{err}</p>}
       </form>
-      <p className="signin-foot">New to the app? Sign in with your email and an officer will approve you.</p>
+      <p className="signin-foot">Chapter members on the roster get in right away. Anyone else is approved by an officer.</p>
     </div>
   );
 }
@@ -228,6 +238,7 @@ function Pending({ me, reload }: { me: Profile; reload(): void }) {
             if (!name.trim()) return;
             await api.updateMe({ ...me, full_name: name.trim(), phone: phone.trim(), road_name: road.trim() });
             setSaved(true);
+            api.sendPush('signup');   // alerts officers: "New member waiting for approval: {name}"
           }}
         >
           <h2>Welcome. Who are you?</h2>

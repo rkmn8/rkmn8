@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Api } from './api';
-import type { Profile } from './types';
+import type { DirectoryEntry, Profile, RosterRow } from './types';
 import { shrinkImage } from './util';
 
 export function supabaseApi(url: string, key: string): Api {
@@ -39,9 +39,23 @@ export function supabaseApi(url: string, key: string): Api {
       must(await sb.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { shouldCreateUser: true } }));
     },
     async verifyCode(email, code) {
-      must(await sb.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: 'email' }));
+      const e = email.trim().toLowerCase(), token = code.trim();
+      const first = await sb.auth.verifyOtp({ email: e, token, type: 'email' });
+      if (!first.error) return;
+      // Codes from an invite email are type "invite"
+      const second = await sb.auth.verifyOtp({ email: e, token, type: 'invite' });
+      if (second.error) throw new Error('That code didn’t work. Check it, or request a new one.');
     },
     async signOut() {
+      // Stop this phone getting the club's alerts once nobody is signed in on it.
+      try {
+        const reg = await navigator.serviceWorker?.getRegistration();
+        const sub = await reg?.pushManager.getSubscription();
+        if (sub) {
+          await sb.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
+          await sub.unsubscribe();
+        }
+      } catch { /* ignore */ }
       await sb.auth.signOut();
     },
 
@@ -53,8 +67,8 @@ export function supabaseApi(url: string, key: string): Api {
     },
     async updateMe(patch) {
       const id = await uid();
-      const { full_name, road_name, phone, show_phone, show_email } = patch;
-      must(await sb.from('profiles').update({ full_name, road_name, phone, show_phone, show_email }).eq('id', id!));
+      const { full_name, road_name, phone, show_phone, show_email, mute_chat } = patch;
+      must(await sb.from('profiles').update({ full_name, road_name, phone, show_phone, show_email, mute_chat }).eq('id', id!));
     },
     async uploadAvatar(file) {
       const id = await uid();
@@ -122,7 +136,8 @@ export function supabaseApi(url: string, key: string): Api {
       return must(await sb.from('posts').select('*').order('created_at', { ascending: false }).limit(500));
     },
     async createPost(body, parentId) {
-      must(await sb.from('posts').insert({ body, parent_id: parentId, created_by: await uid() }));
+      const row = must(await sb.from('posts').insert({ body, parent_id: parentId, created_by: await uid() }).select('id').single());
+      return row.id as string;
     },
     async deletePost(id) {
       must(await sb.from('posts').delete().eq('id', id));
@@ -172,11 +187,6 @@ export function supabaseApi(url: string, key: string): Api {
       must(await sb.from('documents').delete().eq('id', id));
     },
 
-    async pushPublicKey() {
-      const { data, error } = await sb.functions.invoke('notify', { body: { action: 'public-key' } });
-      if (error || !data?.publicKey) throw new Error('Notifications are not available right now');
-      return data.publicKey as string;
-    },
     async savePushSubscription(sub) {
       const j = sub.toJSON();
       must(
@@ -185,9 +195,40 @@ export function supabaseApi(url: string, key: string): Api {
         }),
       );
     },
-    async notify(type, id) {
-      const { error } = await sb.functions.invoke('notify', { body: { type, id } });
-      if (error) throw new Error(error.message);
+    async deletePushSubscription(endpoint) {
+      must(await sb.from('push_subscriptions').delete().eq('endpoint', endpoint));
+    },
+    async sendPush(type, id) {
+      // Alerts are best-effort: a failed push must never block posting.
+      await sb.functions.invoke('send-push', { body: { type, id } }).catch(() => {});
+    },
+
+    async listDirectory() {
+      return must(await sb.rpc('get_roster_directory')) as DirectoryEntry[];
+    },
+    async listRoster() {
+      return must(await sb.from('roster').select('*').order('last_name').order('first_name')) as RosterRow[];
+    },
+    async saveRoster(row) {
+      const clean = { ...row, email: row.email?.trim().toLowerCase() || null };
+      const { id, ...fields } = clean;
+      delete (fields as { profile_id?: unknown }).profile_id;   // linked by the server on sign-up
+      const saved = id
+        ? must(await sb.from('roster').update(fields).eq('id', id).select('*').single())
+        : must(await sb.from('roster').insert(fields).select('*').single());
+      return saved as RosterRow;
+    },
+    async emailInvite(rosterId) {
+      const { data, error } = await sb.functions.invoke('invite-member', { body: { roster_id: rosterId } });
+      if (error) {
+        let msg = error.message;
+        try { msg = (await (error as { context?: Response }).context?.json())?.error ?? msg; } catch { /* keep */ }
+        throw new Error(msg);
+      }
+      return data.mode;
+    },
+    async markInvited(rosterId) {
+      must(await sb.from('roster').update({ invited_at: new Date().toISOString() }).eq('id', rosterId));
     },
   };
 }

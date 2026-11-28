@@ -1,6 +1,6 @@
 // RKMN8 service worker: push notifications + offline app shell.
-const CACHE = 'rkmn8-v2';
-const SHELL = ['/', '/index.html', '/logo.png', '/manifest.webmanifest'];
+const CACHE = 'rkmn8-v3';
+const SHELL = ['/', '/index.html', '/logo.png', '/manifest.webmanifest', '/icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -38,13 +38,16 @@ self.addEventListener('push', (e) => {
     self.registration.showNotification(d.title || 'RKMN8', {
       body: d.body || '',
       tag: d.tag,
-      icon: '/icons/icon-192-any.png',
-      badge: '/icons/icon-192-any.png',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
       data: { url: d.url || '/' },
       vibrate: [80, 40, 80],
     }),
   );
 });
+
+// A browser rotated or dropped this device's subscription. The app re-saves it on next launch (refreshPush).
+self.addEventListener('pushsubscriptionchange', () => {});
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();

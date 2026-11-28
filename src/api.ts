@@ -1,4 +1,4 @@
-import type { ClubEvent, Doc, Headline, Photo, Post, Profile, Seat } from './types';
+import type { ClubEvent, DirectoryEntry, Doc, Headline, Photo, Post, Profile, PushType, RosterRow, Seat } from './types';
 import { supabaseApi } from './api-supabase';
 import { demoApi } from './api-demo';
 
@@ -34,7 +34,7 @@ export interface Api {
   createHeadline(title: string, body: string): Promise<string>;
   deleteHeadline(id: string): Promise<void>;
   listPosts(): Promise<Post[]>;
-  createPost(body: string, parentId: string | null): Promise<void>;
+  createPost(body: string, parentId: string | null): Promise<string>;
   deletePost(id: string): Promise<void>;
   subscribe(table: Table, cb: () => void): () => void;
   // photos
@@ -47,12 +47,21 @@ export interface Api {
   uploadDoc(title: string, file: File): Promise<void>;
   deleteDoc(id: string): Promise<void>;
   // push
-  pushPublicKey(): Promise<string>;
   savePushSubscription(sub: PushSubscription): Promise<void>;
-  notify(type: 'headline' | 'event', id: string): Promise<void>;
+  deletePushSubscription(endpoint: string): Promise<void>;
+  /** Fire an alert; the server builds the message and picks recipients. Never throws. */
+  sendPush(type: PushType, id?: string): Promise<void>;
+  // roster (directory for members; full roster + invites for officers)
+  listDirectory(): Promise<DirectoryEntry[]>;
+  listRoster(): Promise<RosterRow[]>;
+  saveRoster(row: Partial<RosterRow> & { first_name: string; last_name: string }): Promise<RosterRow>;
+  /** Email invite via invite-member; returns what was sent. */
+  emailInvite(rosterId: string): Promise<'invite' | 'code' | 'already_member'>;
+  markInvited(rosterId: string): Promise<void>;
 }
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
 export const api: Api = url && key ? supabaseApi(url, key) : demoApi();
+export const VAPID_PUBLIC_KEY = (import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined) ?? '';

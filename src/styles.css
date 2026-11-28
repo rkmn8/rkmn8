@@ -412,3 +412,41 @@ ol { padding-left: 20px; } ol li { margin-bottom: 6px; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .btn-row .btn { font-size: 12px; letter-spacing: 0.08em; padding: 0 10px; white-space: nowrap; }
+
+/* ───────── Round 2: directory, roster, invites, iPhone card ───────── */
+.search-wrap { position: relative; }
+.search-wrap svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.search-wrap .search { padding-left: 40px; margin: 0; }
+.name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.office-badge {
+  display: inline-block; padding: 3px 7px; border-radius: 3px; white-space: nowrap;
+  font: 600 10px/1 var(--head); letter-spacing: 0.14em; text-transform: uppercase;
+  color: #120c00; background: linear-gradient(180deg, var(--gold-hi), var(--gold));
+}
+.person.not-on-app .avatar { opacity: 0.45; box-shadow: 0 0 0 1px var(--line-2); }
+.not-yet { color: #6f6b66; font-style: italic; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stats div { text-align: center; padding: 12px 0 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.stats b { display: block; font: 600 26px/1 var(--head); color: var(--gold-hi); font-variant-numeric: tabular-nums; }
+.stats span { font: 500 10px/1 var(--head); letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+.roster-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.status-chip {
+  flex: none; padding: 4px 8px; border-radius: 3px; border: 1px solid var(--line-2); color: var(--muted);
+  font: 600 10px/1 var(--head); letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap;
+}
+.status-chip.ok { color: #7fd18b; border-color: rgba(127, 209, 139, 0.4); }
+.status-chip.warn { color: var(--gold-hi); border-color: rgba(224, 176, 64, 0.45); }
+.invite-box {
+  display: flex; flex-direction: column; gap: 10px; padding: 14px; margin-bottom: 18px;
+  border: 1px solid rgba(224, 176, 64, 0.35); border-radius: var(--r); background: rgba(224, 176, 64, 0.05);
+}
+.invite-box .muted { margin: 0; }
+.three { display: grid; grid-template-columns: 2fr 0.8fr 1.2fr; gap: 10px; }
+.ok-line { color: #7fd18b; margin: 0; }
+.iphone-card { display: flex; flex-direction: column; gap: 6px; border-color: rgba(224, 176, 64, 0.45); }
+.iphone-card.inline { padding: 0; }
+.iphone-head { display: flex; align-items: center; gap: 10px; }
+.iphone-head svg { color: var(--gold); flex: none; }
+.iphone-head .link { margin-left: auto; }
+.iphone-card p, .iphone-card ol { margin: 0; }
+.iphone-card ol li { margin-bottom: 3px; }

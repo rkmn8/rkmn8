@@ -1,7 +1,7 @@
 // Demo mode: runs entirely on this device with sample data so the club can try the app
 // before the real accounts are connected. Nothing here is shared with anyone.
 import type { Api, Table } from './api';
-import type { ClubEvent, Doc, Headline, Photo, Post, Profile, Seat } from './types';
+import type { ClubEvent, DirectoryEntry, Doc, Headline, Photo, Post, Profile, RosterRow, Seat } from './types';
 import { blobToDataUrl, shrinkImage } from './util';
 
 interface DB {
@@ -13,9 +13,10 @@ interface DB {
   posts: Post[];
   photos: Photo[];
   docs: Doc[];
+  roster: RosterRow[];
 }
 
-const KEY = 'rkmn8-demo-v2';
+const KEY = 'rkmn8-demo-v3';
 const rid = () => Math.random().toString(36).slice(2, 10);
 
 function at(daysFromNow: number, hour: number, min = 0) {
@@ -36,6 +37,7 @@ const ago = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
 function person(id: string, full_name: string, road_name: string, role: 'member' | 'officer' = 'member'): Profile {
   return {
     id, full_name, road_name, role, status: 'active', photo_url: null, show_phone: true, show_email: true,
+    mute_chat: false, joined_at: new Date().toISOString(),
     email: `${full_name.split(' ')[0]!.toLowerCase()}@example.com`, phone: '(612) 555-01' + id.slice(-2).padStart(2, '0'),
   };
 }
@@ -61,11 +63,25 @@ function seed(): DB {
     profiles,
     seats: [
       { id: 's1', title: 'President', sort_order: 1, profile_id: 'u01' },
-      { id: 's2', title: 'Vice President', sort_order: 2, profile_id: 'u02' },
-      { id: 's3', title: 'Treasurer', sort_order: 3, profile_id: 'u03' },
-      { id: 's4', title: 'Road Captain', sort_order: 4, profile_id: 'u04' },
-      { id: 's5', title: 'Road Captain', sort_order: 5, profile_id: null },
+      { id: 's2', title: 'Vice-President', sort_order: 2, profile_id: 'u02' },
+      { id: 's3', title: 'Vice-President', sort_order: 3, profile_id: null },
+      { id: 's4', title: 'Secretary', sort_order: 4, profile_id: null },
+      { id: 's5', title: 'Treasurer', sort_order: 5, profile_id: 'u03' },
+      { id: 's6', title: 'Quartermaster', sort_order: 6, profile_id: null },
+      { id: 's7', title: 'Road Captain', sort_order: 7, profile_id: 'u04' },
+      { id: 's8', title: 'Road Captain', sort_order: 8, profile_id: null },
     ],
+    roster: [
+      ['Sample', 'Officer', 'President', 'u01'], ['Pat', 'Example', 'Vice-President', 'u02'],
+      ['Chris', 'Sample', 'Treasurer', 'u03'], ['Jordan', 'Test', 'Road Captain', 'u04'],
+      ['Sam', 'Placeholder', null, 'u05'], ['Alex', 'Demo', null, 'u06'], ['Taylor', 'Mock', null, 'u07'],
+      ['Casey', 'Notonapp', 'Secretary', null], ['Riley', 'Notyet', null, null],
+    ].map(([first_name, last_name, office, profile_id], i) => ({
+      id: `r${i}`, first_name: first_name!, last_name: last_name!, office, profile_id,
+      email: `${first_name!.toLowerCase()}@example.com`, phone: `(612) 555-01${String(i).padStart(2, '0')}`,
+      address: '123 Sample St', city: 'Anytown', state: 'MN', zip: '55000', category: i < 3 ? 'Charter' : 'Active',
+      member_since: '2020-05-01', active: true, invited_at: null,
+    })),
     events: [
       {
         id: 'e1', title: 'Monthly Chapter Meeting', category: 'meeting', starts_at: nthWeekday(0, 2, 2, 19),
@@ -186,8 +202,10 @@ export function demoApi(): Api {
     async deleteHeadline(id) { db.headlines = db.headlines.filter((h) => h.id !== id); save('headlines'); },
     async listPosts() { return [...db.posts].sort((a, b) => b.created_at.localeCompare(a.created_at)); },
     async createPost(body, parent_id) {
-      db.posts.push({ id: rid(), body, parent_id, created_by: db.me, created_at: new Date().toISOString() });
+      const id = rid();
+      db.posts.push({ id, body, parent_id, created_by: db.me, created_at: new Date().toISOString() });
       save('posts');
+      return id;
     },
     async deletePost(id) { db.posts = db.posts.filter((p) => p.id !== id && p.parent_id !== id); save('posts'); },
     subscribe(table, cb) {
@@ -212,9 +230,27 @@ export function demoApi(): Api {
     },
     async deleteDoc(id) { db.docs = db.docs.filter((d) => d.id !== id); save(); },
 
-    async pushPublicKey() { return ''; },
     async savePushSubscription() {},
-    async notify() {},
+    async deletePushSubscription() {},
+    async sendPush() {},
+
+    async listDirectory(): Promise<DirectoryEntry[]> {
+      return db.roster.filter((r) => r.active).map(({ address: _a, state: _s, zip: _z, active: _ac, invited_at: _i, ...r }) => ({
+        ...r, has_account: !!r.profile_id,
+      }));
+    },
+    async listRoster() { return [...db.roster].sort((a, b) => a.last_name.localeCompare(b.last_name)); },
+    async saveRoster(row) {
+      const existing = row.id && db.roster.find((r) => r.id === row.id);
+      if (existing) { Object.assign(existing, row); save(); return existing; }
+      const created: RosterRow = {
+        email: null, phone: null, address: null, city: null, state: null, zip: null, category: null, office: null,
+        member_since: null, active: true, profile_id: null, invited_at: null, ...row, id: rid(),
+      };
+      db.roster.push(created); save(); return created;
+    },
+    async emailInvite(id) { db.roster.find((r) => r.id === id)!.invited_at = new Date().toISOString(); save(); return 'invite'; },
+    async markInvited(id) { db.roster.find((r) => r.id === id)!.invited_at = new Date().toISOString(); save(); },
   };
 }
 
