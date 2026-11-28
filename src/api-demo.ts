@@ -1,0 +1,224 @@
+// Demo mode: runs entirely on this device with sample data so the club can try the app
+// before the real accounts are connected. Nothing here is shared with anyone.
+import type { Api, Table } from './api';
+import type { ClubEvent, Doc, Headline, Photo, Post, Profile, Seat } from './types';
+import { blobToDataUrl, shrinkImage } from './util';
+
+interface DB {
+  me: string;
+  profiles: Profile[];
+  seats: Seat[];
+  events: ClubEvent[];
+  headlines: Headline[];
+  posts: Post[];
+  photos: Photo[];
+  docs: Doc[];
+}
+
+const KEY = 'rkmn8-demo-v2';
+const rid = () => Math.random().toString(36).slice(2, 10);
+
+function at(daysFromNow: number, hour: number, min = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + daysFromNow);
+  d.setHours(hour, min, 0, 0);
+  return d.toISOString();
+}
+function nthWeekday(monthOffset: number, weekday: number, n: number, hour: number) {
+  const now = new Date();
+  const d = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1, hour);
+  while (d.getDay() !== weekday) d.setDate(d.getDate() + 1);
+  d.setDate(d.getDate() + 7 * (n - 1));
+  return d.toISOString();
+}
+const ago = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+
+function person(id: string, full_name: string, road_name: string, role: 'member' | 'officer' = 'member'): Profile {
+  return {
+    id, full_name, road_name, role, status: 'active', photo_url: null, show_phone: true, show_email: true,
+    email: `${full_name.split(' ')[0]!.toLowerCase()}@example.com`, phone: '(612) 555-01' + id.slice(-2).padStart(2, '0'),
+  };
+}
+
+function seed(): DB {
+  const profiles = [
+    person('u01', 'Sample Officer', 'Demo', 'officer'),
+    person('u02', 'Pat Example', 'Throttle', 'officer'),
+    person('u03', 'Chris Sample', 'Hydrant', 'officer'),
+    person('u04', 'Jordan Test', 'Ladder', 'officer'),
+    person('u05', 'Sam Placeholder', 'Smoke'),
+    person('u06', 'Alex Demo', 'Spark'),
+    person('u07', 'Taylor Mock', ''),
+    { ...person('u08', 'New Rider', ''), status: 'pending' as const },
+  ];
+  profiles[0]!.email = 'mn8@redknightsmc.com';
+  const now = new Date();
+  const rideYear = now.getMonth() > 6 ? now.getFullYear() + 1 : now.getFullYear();
+  const ride = new Date(rideYear, 6, 18, 9, 0);
+  const rideEnd = new Date(rideYear, 6, 18, 17, 0);
+  return {
+    me: 'u01',
+    profiles,
+    seats: [
+      { id: 's1', title: 'President', sort_order: 1, profile_id: 'u01' },
+      { id: 's2', title: 'Vice President', sort_order: 2, profile_id: 'u02' },
+      { id: 's3', title: 'Treasurer', sort_order: 3, profile_id: 'u03' },
+      { id: 's4', title: 'Road Captain', sort_order: 4, profile_id: 'u04' },
+      { id: 's5', title: 'Road Captain', sort_order: 5, profile_id: null },
+    ],
+    events: [
+      {
+        id: 'e1', title: 'Monthly Chapter Meeting', category: 'meeting', starts_at: nthWeekday(0, 2, 2, 19),
+        ends_at: null, all_day: false, location_name: 'Sample Fire Hall', address: '123 Main St, Anytown, MN',
+        details: 'Sample meeting. Officers can edit or delete this.',
+      },
+      {
+        id: 'e2', title: 'Monthly Chapter Meeting', category: 'meeting', starts_at: nthWeekday(1, 2, 2, 19),
+        ends_at: null, all_day: false, location_name: 'Sample Fire Hall', address: '123 Main St, Anytown, MN', details: '',
+      },
+      {
+        id: 'e3', title: 'Holiday Party', category: 'other', starts_at: at(14, 18), ends_at: at(14, 22), all_day: false,
+        location_name: 'Sample Bar & Grill', address: '', details: 'Bring a gift for the toy drive.',
+      },
+      {
+        id: 'e4', title: 'Chapter 5 Spring Kickoff Ride', category: 'chapter_ride', starts_at: at(130, 10),
+        ends_at: null, all_day: false, location_name: 'Sample Harley Dealer', address: 'Anytown, MN',
+        details: 'KSU 10:00. Sample event from another chapter.',
+      },
+      {
+        id: 'e5', title: 'RKMN8 Annual Ride', category: 'our_ride', starts_at: ride.toISOString(),
+        ends_at: rideEnd.toISOString(), all_day: false, location_name: 'Start: Sample Station 1', address: '',
+        details: 'Registration 8:00, KSU 9:00. Sample — replace with the real ride details.',
+      },
+    ],
+    headlines: [
+      {
+        id: 'h1', title: 'Welcome to the new club app', created_by: 'u01', created_at: ago(2),
+        body: 'Officer announcements land here and buzz every member’s phone. Use the Chat tab to talk it over.',
+      },
+      {
+        id: 'h2', title: 'Dues reminder', created_by: 'u03', created_at: ago(50),
+        body: 'Sample dispatch: annual dues are due at the January meeting.',
+      },
+    ],
+    posts: [
+      { id: 'p1', body: 'Anyone riding up for the Chapter 5 kickoff this spring?', parent_id: null, created_by: 'u05', created_at: ago(5) },
+      { id: 'p2', body: 'I’m in, weather permitting.', parent_id: 'p1', created_by: 'u06', created_at: ago(4) },
+      { id: 'p3', body: 'Count me in. Meet at the hall at 9?', parent_id: 'p1', created_by: 'u04', created_at: ago(3) },
+      { id: 'p4', body: 'Great turnout at the meeting last night. Thanks all!', parent_id: null, created_by: 'u02', created_at: ago(30) },
+    ],
+    photos: [
+      { id: 'ph1', url: '/sample/shirt.jpg', caption: 'New club shirts', status: 'approved', uploaded_by: 'u02', created_at: ago(20) },
+      { id: 'ph2', url: '/logo.png', caption: 'Chapter 8 patch', status: 'approved', uploaded_by: 'u01', created_at: ago(40) },
+      { id: 'ph3', url: '/sample/shirt.jpg', caption: 'Waiting for approval (sample)', status: 'pending', uploaded_by: 'u06', created_at: ago(1) },
+    ],
+    docs: [{ id: 'd1', title: 'Chapter Bylaws (sample)', url: '/sample/bylaws.html', updated_at: ago(24 * 30) }],
+  };
+}
+
+export function demoApi(): Api {
+  let db: DB;
+  try {
+    db = JSON.parse(localStorage.getItem(KEY) || '') as DB;
+  } catch {
+    db = seed();
+  }
+  const listeners = new Map<Table, Set<() => void>>();
+  const authListeners = new Set<() => void>();
+  const save = (table?: Table) => {
+    localStorage.setItem(KEY, JSON.stringify(db));
+    if (table) listeners.get(table)?.forEach((f) => f());
+  };
+  save();
+  const wait = () => new Promise((r) => setTimeout(r, 120));
+
+  return {
+    demo: true,
+    async currentUserId() { return db.me || null; },
+    onAuthChange(cb) { authListeners.add(cb); return () => authListeners.delete(cb); },
+    async sendCode() { await wait(); },
+    async verifyCode() { db.me = 'u01'; save(); authListeners.forEach((f) => f()); },
+    async signOut() { db.me = ''; save(); authListeners.forEach((f) => f()); },
+
+    async me() { return db.profiles.find((p) => p.id === db.me) ?? null; },
+    async updateMe(patch) {
+      const p = db.profiles.find((x) => x.id === db.me)!;
+      Object.assign(p, { full_name: patch.full_name, road_name: patch.road_name, phone: patch.phone, show_phone: patch.show_phone, show_email: patch.show_email });
+      save();
+    },
+    async uploadAvatar(file) {
+      db.profiles.find((x) => x.id === db.me)!.photo_url = await blobToDataUrl(await shrinkImage(file, 300));
+      save();
+    },
+    async listMembers() { return [...db.profiles].sort((a, b) => a.full_name.localeCompare(b.full_name)); },
+    async updateMember(id, patch) { Object.assign(db.profiles.find((p) => p.id === id)!, patch); save(); },
+    async removeMember(id) { db.profiles = db.profiles.filter((p) => p.id !== id); save(); },
+
+    async listSeats() { return [...db.seats].sort((a, b) => a.sort_order - b.sort_order); },
+    async saveSeat(seat) {
+      const s = seat.id && db.seats.find((x) => x.id === seat.id);
+      if (s) Object.assign(s, seat);
+      else db.seats.push({ id: rid(), sort_order: db.seats.length + 1, profile_id: null, ...seat });
+      save();
+    },
+    async deleteSeat(id) { db.seats = db.seats.filter((s) => s.id !== id); save(); },
+
+    async listEvents() { return [...db.events].sort((a, b) => a.starts_at.localeCompare(b.starts_at)); },
+    async saveEvent(ev) {
+      const existing = ev.id && db.events.find((x) => x.id === ev.id);
+      if (existing) { Object.assign(existing, ev); save('events'); return existing.id; }
+      const id = rid();
+      db.events.push({ ...ev, id });
+      save('events');
+      return id;
+    },
+    async deleteEvent(id) { db.events = db.events.filter((e) => e.id !== id); save('events'); },
+    async calendarFeedUrl() { return null; },
+    async resetCalendarFeed() {},
+
+    async listHeadlines() { return [...db.headlines].sort((a, b) => b.created_at.localeCompare(a.created_at)); },
+    async createHeadline(title, body) {
+      const id = rid();
+      db.headlines.push({ id, title, body, created_by: db.me, created_at: new Date().toISOString() });
+      save('headlines');
+      return id;
+    },
+    async deleteHeadline(id) { db.headlines = db.headlines.filter((h) => h.id !== id); save('headlines'); },
+    async listPosts() { return [...db.posts].sort((a, b) => b.created_at.localeCompare(a.created_at)); },
+    async createPost(body, parent_id) {
+      db.posts.push({ id: rid(), body, parent_id, created_by: db.me, created_at: new Date().toISOString() });
+      save('posts');
+    },
+    async deletePost(id) { db.posts = db.posts.filter((p) => p.id !== id && p.parent_id !== id); save('posts'); },
+    subscribe(table, cb) {
+      if (!listeners.has(table)) listeners.set(table, new Set());
+      listeners.get(table)!.add(cb);
+      return () => listeners.get(table)!.delete(cb);
+    },
+
+    async listPhotos() { return [...db.photos].sort((a, b) => b.created_at.localeCompare(a.created_at)); },
+    async uploadPhoto(file, caption) {
+      const url = await blobToDataUrl(await shrinkImage(file, 1200));
+      db.photos.push({ id: rid(), url, caption, status: 'pending', uploaded_by: db.me, created_at: new Date().toISOString() });
+      save();
+    },
+    async approvePhoto(id) { db.photos.find((p) => p.id === id)!.status = 'approved'; save(); },
+    async deletePhoto(id) { db.photos = db.photos.filter((p) => p.id !== id); save(); },
+
+    async listDocs() { return db.docs; },
+    async uploadDoc(title, file) {
+      db.docs.push({ id: rid(), title, url: URL.createObjectURL(file), updated_at: new Date().toISOString() });
+      save();
+    },
+    async deleteDoc(id) { db.docs = db.docs.filter((d) => d.id !== id); save(); },
+
+    async pushPublicKey() { return ''; },
+    async savePushSubscription() {},
+    async notify() {},
+  };
+}
+
+export function resetDemo() {
+  localStorage.removeItem(KEY);
+  location.reload();
+}
