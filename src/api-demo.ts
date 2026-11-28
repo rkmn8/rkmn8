@@ -1,8 +1,21 @@
 // Demo mode: runs entirely on this device with sample data so the club can try the app
 // before the real accounts are connected. Nothing here is shared with anyone.
 import type { Api, Table } from './api';
-import type { ClubEvent, DirectoryEntry, Doc, Headline, Photo, Post, Profile, RosterRow, Seat } from './types';
+import type { ClubEvent, DirectoryEntry, Doc, DocAudience, Headline, Photo, Post, Profile, RosterRow, Seat } from './types';
 import { blobToDataUrl, shrinkImage } from './util';
+import type { AppConfig, Prospect } from './apply/types';
+import defaultConfig from './apply/defaults.json';
+
+let demoConfig = structuredClone(defaultConfig) as unknown as AppConfig;
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+const demoProspects: Prospect[] = [
+  { id: 'pr1', first_name: 'Jamie', last_name: 'Applicant', phone: '(612) 555-0150', email: 'jamie@example.com', token: '11111111-1111-4111-8111-111111111111',
+    status: 'submitted', invited_by: 'u01', invited_at: hoursAgo(50), submitted_at: hoursAgo(3), membership_type: 'Active',
+    decided_by: null, decided_at: null, decision_note: null, roster_id: null, notes: null },
+  { id: 'pr2', first_name: 'Drew', last_name: 'Prospect', phone: '(612) 555-0151', email: null, token: '22222222-2222-4222-8222-222222222222',
+    status: 'invited', invited_by: 'u01', invited_at: hoursAgo(20), submitted_at: null, membership_type: null,
+    decided_by: null, decided_at: null, decision_note: null, roster_id: null, notes: null },
+];
 
 interface DB {
   me: string;
@@ -128,7 +141,7 @@ function seed(): DB {
       { id: 'ph2', url: '/logo.png', caption: 'Chapter 8 patch', status: 'approved', uploaded_by: 'u01', created_at: ago(40) },
       { id: 'ph3', url: '/sample/shirt.jpg', caption: 'Waiting for approval (sample)', status: 'pending', uploaded_by: 'u06', created_at: ago(1) },
     ],
-    docs: [{ id: 'd1', title: 'Chapter Bylaws (sample)', url: '/sample/bylaws.html', updated_at: ago(24 * 30) }],
+    docs: [{ id: 'd1', title: 'Chapter Bylaws (sample)', url: '/sample/bylaws.html', updated_at: ago(24 * 30), audience: 'members', prospect_id: null }],
   };
 }
 
@@ -223,9 +236,9 @@ export function demoApi(): Api {
     async approvePhoto(id) { db.photos.find((p) => p.id === id)!.status = 'approved'; save(); },
     async deletePhoto(id) { db.photos = db.photos.filter((p) => p.id !== id); save(); },
 
-    async listDocs() { return db.docs; },
-    async uploadDoc(title, file) {
-      db.docs.push({ id: rid(), title, url: URL.createObjectURL(file), updated_at: new Date().toISOString() });
+    async listDocs(audience: DocAudience) { return db.docs.filter((d) => (d.audience ?? 'members') === audience); },
+    async uploadDoc(title, file, { audience, prospectId }) {
+      db.docs.push({ id: rid(), title, url: URL.createObjectURL(file), updated_at: new Date().toISOString(), audience, prospect_id: prospectId ?? null });
       save();
     },
     async deleteDoc(id) { db.docs = db.docs.filter((d) => d.id !== id); save(); },
@@ -251,6 +264,29 @@ export function demoApi(): Api {
     },
     async emailInvite(id) { db.roster.find((r) => r.id === id)!.invited_at = new Date().toISOString(); save(); return 'invite'; },
     async linkRoster(id, profileId) { db.roster.find((r) => r.id === id)!.profile_id = profileId; save(); },
+    async canManageApplications() { return true; },
+    async listProspects() { return demoProspects; },
+    async addProspect(p) {
+      const row: Prospect = { id: rid(), token: crypto.randomUUID(), status: 'invited', invited_by: db.me, invited_at: new Date().toISOString(),
+        submitted_at: null, membership_type: null, decided_by: null, decided_at: null, decision_note: null, roster_id: null, notes: null, ...p };
+      demoProspects.unshift(row); return row;
+    },
+    async updateProspect(id, patch) { Object.assign(demoProspects.find((p) => p.id === id)!, patch); },
+    async getApplication(prospectId) {
+      const p = demoProspects.find((x) => x.id === prospectId);
+      if (!p || p.status === 'invited') return null;
+      return { id: 'a1', prospect_id: p.id, signed_name: `${p.first_name} ${p.last_name}`, signed_at: p.submitted_at!,
+        signature_url: '/logo.png', user_agent: 'iPhone', ip: null, form_snapshot: { config: demoConfig, contacts: [] },
+        answers: { membership_type: 'Active', first_name: p.first_name, last_name: p.last_name, email: p.email ?? '', cell_phone: p.phone ?? '',
+          address: '12 Sample Ave', city: 'Anytown', state: 'MN', zip: '55000', country: 'USA', dob: '1985-04-02',
+          fire_department: 'Anytown Fire', position: 'Firefighter / EMT', chief_name: 'Chief Sample', chief_phone: '(612) 555-0110',
+          moto_make: 'Harley-Davidson', moto_model: 'Road King', moto_year: '2019', moto_endorsement: 'Yes', add_social: 'No', convicted: 'No' } };
+    },
+    async decideApplication(prospectId, decision, membershipType) {
+      Object.assign(demoProspects.find((p) => p.id === prospectId)!, { status: decision, membership_type: membershipType, decided_at: new Date().toISOString(), decided_by: db.me });
+    },
+    async getAppSettings() { return demoConfig; },
+    async saveAppSettings(config) { demoConfig = config; },
     async markInvited(id) { db.roster.find((r) => r.id === id)!.invited_at = new Date().toISOString(); save(); },
   };
 }

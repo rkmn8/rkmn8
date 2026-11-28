@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Api } from './api';
 import type { DirectoryEntry, Profile, RosterRow } from './types';
+import type { AppConfig, Application, Prospect } from './apply/types';
 import { shrinkImage } from './util';
 
 export function supabaseApi(url: string, key: string): Api {
@@ -171,15 +172,18 @@ export function supabaseApi(url: string, key: string): Api {
       must(await sb.from('photos').delete().eq('id', id));
     },
 
-    async listDocs() {
-      const rows = must(await sb.from('documents').select('*').order('title'));
+    async listDocs(audience) {
+      const rows = must(await sb.from('documents').select('*').eq('audience', audience)
+        .order('updated_at', { ascending: false }));
       const urls = await signed('docs', rows.map((r: any) => r.storage_path));
       return rows.map(({ storage_path, ...r }: any) => ({ ...r, url: urls.get(storage_path) ?? '' }));
     },
-    async uploadDoc(title, file) {
-      const path = `club/${Date.now()}.${ext(file)}`;
+    async uploadDoc(title, file, { audience, fileName, prospectId }) {
+      // Officer documents live under officers/ so the storage rules keep them from regular members.
+      const name = (fileName ?? (file instanceof File ? file.name : `${title}.pdf`)).replace(/[^\w .()-]+/g, '').trim() || 'document';
+      const path = `${audience === 'officers' ? 'officers' : 'club'}/${Date.now()}-${name.replace(/\s+/g, '_')}`;
       must(await sb.storage.from('docs').upload(path, file, { contentType: file.type || 'application/pdf' }));
-      must(await sb.from('documents').insert({ title, storage_path: path }));
+      must(await sb.from('documents').insert({ title, storage_path: path, audience, prospect_id: prospectId ?? null }));
     },
     async deleteDoc(id) {
       const row = must(await sb.from('documents').select('storage_path').eq('id', id).single());
@@ -229,6 +233,35 @@ export function supabaseApi(url: string, key: string): Api {
     },
     async linkRoster(rosterId, profileId) {
       must(await sb.rpc('link_roster_member', { p_roster_id: rosterId, p_profile_id: profileId }));
+    },
+    async canManageApplications() {
+      return !!must(await sb.rpc('can_manage_applications'));
+    },
+    async listProspects() {
+      return must(await sb.from('prospects').select('*').order('invited_at', { ascending: false })) as Prospect[];
+    },
+    async addProspect(p) {
+      return must(await sb.from('prospects').insert({ ...p, email: p.email?.trim().toLowerCase() || null }).select('*').single()) as Prospect;
+    },
+    async updateProspect(id, patch) {
+      must(await sb.from('prospects').update(patch).eq('id', id));
+    },
+    async getApplication(prospectId) {
+      const row = must(await sb.from('applications').select('*').eq('prospect_id', prospectId).maybeSingle()) as
+        (Omit<Application, 'signature_url'> & { signature_path: string }) | null;
+      if (!row) return null;
+      const { data } = await sb.storage.from('applications').createSignedUrl(row.signature_path, 3600);
+      const { signature_path: _p, ...rest } = row;
+      return { ...rest, signature_url: data?.signedUrl ?? '' };
+    },
+    async decideApplication(prospectId, decision, membershipType, note) {
+      must(await sb.rpc('decide_application', { p_prospect_id: prospectId, p_decision: decision, p_membership_type: membershipType, p_note: note }));
+    },
+    async getAppSettings() {
+      return (must(await sb.from('application_settings').select('config').eq('id', 1).single()) as { config: AppConfig }).config;
+    },
+    async saveAppSettings(config) {
+      must(await sb.from('application_settings').update({ config, updated_at: new Date().toISOString(), updated_by: await uid() }).eq('id', 1));
     },
     async markInvited(rosterId) {
       must(await sb.from('roster').update({ invited_at: new Date().toISOString() }).eq('id', rosterId));

@@ -1,4 +1,5 @@
-import type { ClubEvent, DirectoryEntry, Doc, Headline, Photo, Post, Profile, PushType, RosterRow, Seat } from './types';
+import type { ClubEvent, DirectoryEntry, Doc, DocAudience, Headline, Photo, Post, Profile, PushType, RosterRow, Seat } from './types';
+import type { AppConfig, Application, Prospect } from './apply/types';
 import { supabaseApi } from './api-supabase';
 import { demoApi } from './api-demo';
 
@@ -43,8 +44,9 @@ export interface Api {
   approvePhoto(id: string): Promise<void>;
   deletePhoto(id: string): Promise<void>;
   // documents
-  listDocs(): Promise<Doc[]>;
-  uploadDoc(title: string, file: File): Promise<void>;
+  /** Club information (members) or officer documents. */
+  listDocs(audience: DocAudience): Promise<Doc[]>;
+  uploadDoc(title: string, file: Blob, opts: { audience: DocAudience; fileName?: string; prospectId?: string }): Promise<void>;
   deleteDoc(id: string): Promise<void>;
   // push
   savePushSubscription(sub: PushSubscription): Promise<void>;
@@ -60,6 +62,15 @@ export interface Api {
   markInvited(rosterId: string): Promise<void>;
   /** Link a roster entry to an app account (or unlink with null). Officers only. */
   linkRoster(rosterId: string, profileId: string | null): Promise<void>;
+  // membership applications (officers)
+  canManageApplications(): Promise<boolean>;
+  listProspects(): Promise<Prospect[]>;
+  addProspect(p: { first_name: string; last_name: string; phone: string | null; email: string | null }): Promise<Prospect>;
+  updateProspect(id: string, patch: Partial<Pick<Prospect, 'first_name' | 'last_name' | 'phone' | 'email' | 'notes' | 'status' | 'invited_at'>>): Promise<void>;
+  getApplication(prospectId: string): Promise<Application | null>;
+  decideApplication(prospectId: string, decision: 'accepted' | 'rejected', membershipType: string | null, note: string): Promise<void>;
+  getAppSettings(): Promise<AppConfig>;
+  saveAppSettings(config: AppConfig): Promise<void>;
 }
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;

@@ -1,0 +1,394 @@
+{
+  "chapter_name": "Red Knights MC · Minnesota Chapter 8",
+  "motto": "Loyal To Our Duty",
+  "intro_title": "Ride with Minnesota Chapter 8",
+  "intro": "The Red Knights International Firefighters Motorcycle Club is an organization of firefighters who ride motorcycles. We promote motorcycle safety, project a positive image of motorcycle enthusiasts, enjoy the Fraternity of Firefighters, and contribute to several charities.\n\nFounded in 1982 in Boylston, Massachusetts and incorporated in 1983, the Red Knights are one of the most elite firefighter clubs in North America. This is an open invitation to firefighters who have a motorcycle license and own or have access to a motorcycle to become a Red Knight with Minnesota Chapter 8.",
+  "dues_first_year": 110,
+  "dues_text": "Dues for the first year are $110.00 per member and include your membership for this year and the required patches. After that, dues are collected each November at a cost set at that time.",
+  "application_fee_active": null,
+  "application_fee_social": null,
+  "payable_to": "Red Knights MN 8",
+  "payment_note": "Bring your dues to a chapter meeting or mail a check. An officer will confirm once your application is approved.",
+  "patch_policy": "The patches worn by all RKMN8 members are owned by MN Chapter 8. If members retire, quit or are asked to leave the chapter, all patches will be returned to the Quartermaster within 24 hours.",
+  "acknowledgement": "By signing below, I acknowledge and accept the Red Knights International Firefighters Motorcycle Club's rules and regulations, Bylaws, and SOGs, and that all information above is true and correct to the best of my knowledge.",
+  "contact_titles": [
+    "President",
+    "Vice-President"
+  ],
+  "links": [
+    {
+      "label": "Red Knights International Bylaws",
+      "url": "https://www.redknightsmc.com/Images/redknightsinternational/By-Laws/2023_International_Bylaws_update_9-9-2023.pdf"
+    },
+    {
+      "label": "Red Knights International SOGs",
+      "url": "https://www.redknightsmc.com/Images/redknightsinternational/SOG_s/2023_International_SOG_s_Update_9-9-2023.pdf"
+    }
+  ],
+  "membership_types": [
+    {
+      "name": "Active",
+      "enabled": true,
+      "description": "Past or present firefighting personnel of an established fire department (career, industrial, military, on call, part paid, volunteer or wildland) who own or have access to a motorcycle and have a current motorcycle endorsement. EMTs and medics employed by an established fire department are also eligible. (Bylaw 2:01)"
+    },
+    {
+      "name": "Associate",
+      "enabled": true,
+      "description": "Offered to a person proposed in writing who, in the opinion of the Executive Board, has substantially contributed to the club for at least six months. Final approval is by majority vote of the chapter. (Bylaw 2:03)"
+    },
+    {
+      "name": "FD Associate",
+      "enabled": true,
+      "description": "An employee of a fire department who doesn't qualify for Active membership. (Bylaw 2:03)"
+    },
+    {
+      "name": "Social",
+      "enabled": true,
+      "description": "A spouse, partner, child, grandchild, sibling, father or mother of an Active, Associate or Member-at-Large, including of deceased members. Minimum age 16. (Bylaw 2:04S)"
+    }
+  ],
+  "sections": [
+    {
+      "id": "applicant",
+      "title": "About you",
+      "fields": [
+        {
+          "key": "membership_type",
+          "label": "Membership type you're applying for",
+          "type": "membership",
+          "required": true,
+          "enabled": true
+        },
+        {
+          "key": "first_name",
+          "label": "First name",
+          "type": "text",
+          "required": true,
+          "enabled": true
+        },
+        {
+          "key": "middle_initial",
+          "label": "Middle initial",
+          "type": "text",
+          "required": false,
+          "enabled": true,
+          "maxlength": 1
+        },
+        {
+          "key": "last_name",
+          "label": "Last name",
+          "type": "text",
+          "required": true,
+          "enabled": true
+        },
+        {
+          "key": "address",
+          "label": "Mailing address",
+          "type": "text",
+          "required": true,
+          "enabled": true
+        },
+        {
+          "key": "city",
+          "label": "City",
+          "type": "text",
+          "required": true,
+          "enabled": true
+        },
+        {
+          "key": "state",
+          "label": "State",
+          "type": "text",
+          "required": true,
+          "enabled": true,
+          "maxlength": 2,
+          "placeholder": "MN"
+        },
+        {
+          "key": "zip",
+          "label": "Zip code",
+          "type": "text",
+          "required": true,
+          "enabled": true,
+          "inputmode": "numeric"
+        },
+        {
+          "key": "country",
+          "label": "Country",
+          "type": "text",
+          "required": true,
+          "enabled": true,
+          "default": "USA"
+        },
+        {
+          "key": "cell_phone",
+          "label": "Cell phone",
+          "type": "tel",
+          "required": true,
+          "enabled": true
+        },
+        {
+          "key": "home_phone",
+          "label": "Home phone",
+          "type": "tel",
+          "required": false,
+          "enabled": true
+        },
+        {
+          "key": "email",
+          "label": "Email",
+          "type": "email",
+          "required": true,
+          "enabled": true
+        },
+        {
+          "key": "dob",
+          "label": "Date of birth",
+          "type": "date",
+          "required": true,
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "id": "fire",
+      "title": "Fire service",
+      "fields": [
+        {
+          "key": "fire_department",
+          "label": "Fire department affiliation",
+          "type": "text",
+          "required": true,
+          "enabled": true
+        },
+        {
+          "key": "position",
+          "label": "Fire department position (Social members: sponsor and relationship)",
+          "type": "text",
+          "required": true,
+          "enabled": true
+        },
+        {
+          "key": "rank",
+          "label": "Rank",
+          "type": "text",
+          "required": false,
+          "enabled": true
+        },
+        {
+          "key": "dates_of_service",
+          "label": "Dates of service (if applicable)",
+          "type": "text",
+          "required": false,
+          "enabled": true
+        },
+        {
+          "key": "dept_address",
+          "label": "Department mailing address",
+          "type": "text",
+          "required": false,
+          "enabled": true
+        },
+        {
+          "key": "dept_city",
+          "label": "Department city",
+          "type": "text",
+          "required": false,
+          "enabled": true
+        },
+        {
+          "key": "dept_state",
+          "label": "Department state",
+          "type": "text",
+          "required": false,
+          "enabled": true,
+          "maxlength": 2
+        },
+        {
+          "key": "dept_zip",
+          "label": "Department zip",
+          "type": "text",
+          "required": false,
+          "enabled": true,
+          "inputmode": "numeric"
+        },
+        {
+          "key": "chief_name",
+          "label": "Chief / supervisor",
+          "type": "text",
+          "required": true,
+          "enabled": true
+        },
+        {
+          "key": "chief_phone",
+          "label": "Chief / supervisor phone",
+          "type": "tel",
+          "required": true,
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "id": "motorcycle",
+      "title": "Your motorcycle",
+      "fields": [
+        {
+          "key": "moto_make",
+          "label": "Make",
+          "type": "text",
+          "required": false,
+          "enabled": true,
+          "placeholder": "Harley-Davidson"
+        },
+        {
+          "key": "moto_model",
+          "label": "Model",
+          "type": "text",
+          "required": false,
+          "enabled": true
+        },
+        {
+          "key": "moto_year",
+          "label": "Year",
+          "type": "number",
+          "required": false,
+          "enabled": true
+        },
+        {
+          "key": "moto_endorsement",
+          "label": "Do you have a current motorcycle endorsement?",
+          "type": "yesno",
+          "required": false,
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "id": "social",
+      "title": "Add a social member (optional)",
+      "fields": [
+        {
+          "key": "add_social",
+          "label": "Would you like to add a social member, such as your spouse or partner?",
+          "type": "yesno",
+          "required": false,
+          "enabled": true
+        },
+        {
+          "key": "social_name",
+          "label": "Social member name",
+          "type": "text",
+          "required": true,
+          "enabled": true,
+          "showIf": {
+            "key": "add_social",
+            "equals": "Yes"
+          }
+        },
+        {
+          "key": "social_dob",
+          "label": "Social member date of birth",
+          "type": "date",
+          "required": true,
+          "enabled": true,
+          "showIf": {
+            "key": "add_social",
+            "equals": "Yes"
+          }
+        },
+        {
+          "key": "social_address",
+          "label": "Social member address",
+          "type": "text",
+          "required": false,
+          "enabled": true,
+          "showIf": {
+            "key": "add_social",
+            "equals": "Yes"
+          }
+        },
+        {
+          "key": "social_city",
+          "label": "City",
+          "type": "text",
+          "required": false,
+          "enabled": true,
+          "showIf": {
+            "key": "add_social",
+            "equals": "Yes"
+          }
+        },
+        {
+          "key": "social_state",
+          "label": "State",
+          "type": "text",
+          "required": false,
+          "enabled": true,
+          "maxlength": 2,
+          "showIf": {
+            "key": "add_social",
+            "equals": "Yes"
+          }
+        },
+        {
+          "key": "social_zip",
+          "label": "Zip",
+          "type": "text",
+          "required": false,
+          "enabled": true,
+          "inputmode": "numeric",
+          "showIf": {
+            "key": "add_social",
+            "equals": "Yes"
+          }
+        },
+        {
+          "key": "social_phone",
+          "label": "Social member phone",
+          "type": "tel",
+          "required": false,
+          "enabled": true,
+          "showIf": {
+            "key": "add_social",
+            "equals": "Yes"
+          }
+        },
+        {
+          "key": "social_email",
+          "label": "Social member email",
+          "type": "email",
+          "required": false,
+          "enabled": true,
+          "showIf": {
+            "key": "add_social",
+            "equals": "Yes"
+          }
+        }
+      ]
+    },
+    {
+      "id": "background",
+      "title": "Background",
+      "fields": [
+        {
+          "key": "convicted",
+          "label": "Have you been convicted of a crime which has not been expunged?",
+          "type": "yesno",
+          "required": true,
+          "enabled": true
+        },
+        {
+          "key": "convicted_explain",
+          "label": "Please explain",
+          "type": "textarea",
+          "required": true,
+          "enabled": true,
+          "showIf": {
+            "key": "convicted",
+            "equals": "Yes"
+          }
+        }
+      ]
+    }
+  ]
+}

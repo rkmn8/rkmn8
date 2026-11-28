@@ -19,7 +19,8 @@ const TABS: { id: Tab; label: string; title: string; Icon: typeof ICalendar }[] 
   { id: 'more', label: 'More', title: 'Chapter 8', Icon: IMore },
 ];
 const SUBTITLES: Record<string, string> = {
-  officers: 'Officers', directory: 'Members', bylaws: 'Bylaws & Docs', profile: 'My Profile', members: 'Approvals',
+  officers: 'Officers', directory: 'Members', info: 'Club Information', docs: 'Officer Documents',
+  applications: 'Applications', 'app-settings': 'Application Setup', profile: 'My Profile', members: 'Approvals',
   roster: 'Roster & Invites',
 };
 

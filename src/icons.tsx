@@ -44,3 +44,4 @@ export const IDownload = P(['M12 4v11', 'M7.5 10.5L12 15l4.5-4.5', 'M5 19.5h14']
 export const IEdit = P(['M4.5 19.5l1-4.5L16 4.5l3.5 3.5L9 18.5z', 'M13.5 7l3.5 3.5']);
 export const ISearch = P(['M10.5 17a6.5 6.5 0 100-13 6.5 6.5 0 000 13z', 'M15.5 15.5l5 5']);
 export const IHelmet = P(['M3 15.5c0-5 4-9 9-9s9 4 9 9', 'M2 15.5h20v2.5H2z', 'M12 6.5V3.5', 'M9 11.5h6v4H9z']);
+export const ICopy = P(['M8.5 8.5h11v11h-11z', 'M15.5 8.5v-4h-11v11h4']);

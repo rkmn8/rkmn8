@@ -1,5 +1,5 @@
 // RKMN8 service worker: push notifications + offline app shell.
-const CACHE = 'rkmn8-v3';
+const CACHE = 'rkmn8-v4';
 const SHELL = ['/', '/index.html', '/logo.png', '/manifest.webmanifest', '/icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {

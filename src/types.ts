@@ -98,11 +98,14 @@ export interface Photo {
   created_at: string;
 }
 
+export type DocAudience = 'members' | 'officers';
 export interface Doc {
   id: string;
   title: string;
   url: string;
   updated_at: string;
+  audience: DocAudience;
+  prospect_id: string | null;
 }
 
 export const CATEGORY: Record<EventCategory, { label: string; color: string }> = {

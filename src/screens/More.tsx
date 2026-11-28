@@ -5,20 +5,28 @@ import { Avatar, displayName, Sheet, useAction, useClub } from '../club';
 import { disablePush, enablePush, pushState, type PushState } from '../push';
 import { Directory, RosterManager } from './Roster';
 import { IphoneCard } from './IphoneCard';
-import type { Doc, Profile, Seat } from '../types';
+import type { Doc, DocAudience, Profile, Seat } from '../types';
+import { Applications, ApplicationSettings } from '../apply/Officer';
 import { IBell, IChevron, IDoc, IInstall, IMail, IOut, IPhone, IShield, IStar, IText, IUser, IUsers } from '../icons';
 import { fmtDate } from '../util';
 
-type Page = 'officers' | 'directory' | 'bylaws' | 'profile' | 'members' | 'roster' | null;
+type Page = 'officers' | 'directory' | 'info' | 'docs' | 'profile' | 'members' | 'roster' | 'applications' | 'app-settings' | null;
 
 export function MoreScreen({ page, go }: { page: Page; go(p: Page): void }) {
   const { isOfficer, members } = useClub();
   // Only people who verified their code (not abandoned sign-in attempts)
   const pendingCount = [...members.values()].filter((m) => m.status === 'pending' && m.joined_at).length;
+  const [newApps, setNewApps] = useState(0);
+  useEffect(() => {
+    if (isOfficer) api.listProspects().then((ps) => setNewApps(ps.filter((p) => p.status === 'submitted').length)).catch(() => {});
+  }, [isOfficer]);
 
   if (page === 'officers') return <Officers />;
   if (page === 'directory') return <Directory />;
-  if (page === 'bylaws') return <Bylaws />;
+  if (page === 'info') return <Documents audience="members" />;
+  if (page === 'docs' && isOfficer) return <Documents audience="officers" />;
+  if (page === 'applications' && isOfficer) return <Applications go={go as (p: string) => void} />;
+  if (page === 'app-settings' && isOfficer) return <ApplicationSettings />;
   if (page === 'profile') return <MyProfile />;
   if (page === 'members' && isOfficer) return <ManageMembers />;
   if (page === 'roster' && isOfficer) return <RosterManager />;
@@ -28,13 +36,20 @@ export function MoreScreen({ page, go }: { page: Page; go(p: Page): void }) {
       <div className="menu card">
         <button onClick={() => go('officers')}><IStar /> Officers <span className="chev"><IChevron /></span></button>
         <button onClick={() => go('directory')}><IUsers /> Member directory <span className="chev"><IChevron /></span></button>
-        <button onClick={() => go('bylaws')}><IDoc /> Bylaws &amp; documents <span className="chev"><IChevron /></span></button>
+        <button onClick={() => go('info')}><IDoc /> Club information &amp; bylaws <span className="chev"><IChevron /></span></button>
         <button onClick={() => go('profile')}><IUser /> My profile &amp; notifications <span className="chev"><IChevron /></span></button>
       </div>
       {isOfficer && (
         <>
           <h3 className="section-title">Officers only</h3>
           <div className="menu card">
+            <button onClick={() => go('applications')}>
+              <IStar /> Membership applications {newApps > 0 && <span className="pill">{newApps} new</span>}
+              <span className="chev"><IChevron /></span>
+            </button>
+            <button onClick={() => go('docs')}>
+              <IDoc /> Officer documents <span className="chev"><IChevron /></span>
+            </button>
             <button onClick={() => go('roster')}>
               <IUsers /> Roster &amp; invites <span className="chev"><IChevron /></span>
             </button>
@@ -131,29 +146,42 @@ function Contact({ p }: { p: Profile }) {
   );
 }
 
-function Bylaws() {
+function Documents({ audience }: { audience: DocAudience }) {
   const { isOfficer } = useClub();
-  const [docs, setDocs] = useState<Doc[]>([]);
-  const [title, setTitle] = useState('Chapter Bylaws');
+  const [docs, setDocs] = useState<Doc[] | null>(null);
+  const [title, setTitle] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
   const { busy, run } = useAction();
-  const load = () => api.listDocs().then(setDocs);
-  useEffect(() => { load(); }, []);
+  const load = () => api.listDocs(audience).then(setDocs);
+  useEffect(() => { load(); }, [audience]);  // eslint-disable-line react-hooks/exhaustive-deps
+  const forOfficers = audience === 'officers';
+  const applications = (docs ?? []).filter((d) => d.prospect_id);
+  const other = (docs ?? []).filter((d) => !d.prospect_id);
+
+  const row = (d: Doc) => (
+    <div key={d.id} className="card doc">
+      <a href={d.url} target="_blank" rel="noreferrer" className="grow">
+        <IDoc /><span><b>{d.title}</b>
+        <span className="muted small block">{fmtDate(d.updated_at, { year: 'numeric' })}</span></span>
+      </a>
+      {isOfficer && (
+        <button className="link danger-text" onClick={() => confirm(`Delete “${d.title}”?`) && run(async () => { await api.deleteDoc(d.id); load(); })}>Delete</button>
+      )}
+    </div>
+  );
 
   return (
     <div className="screen">
-      {docs.map((d) => (
-        <div key={d.id} className="card doc">
-          <a href={d.url} target="_blank" rel="noreferrer" className="grow">
-            <IDoc /><span><b>{d.title}</b>
-            <span className="muted small block">Updated {fmtDate(d.updated_at, { year: 'numeric' })}</span></span>
-          </a>
-          {isOfficer && (
-            <button className="link danger-text" onClick={() => confirm(`Delete “${d.title}”?`) && run(async () => { await api.deleteDoc(d.id); load(); })}>Delete</button>
-          )}
-        </div>
-      ))}
-      {!docs.length && <p className="muted">No documents yet.</p>}
+      <p className="muted intro">
+        {forOfficers
+          ? 'Officers only. Approved membership applications are saved here automatically.'
+          : 'Bylaws and club information for every member.'}
+      </p>
+      {forOfficers && applications.length > 0 && <h3 className="section-title">Membership applications</h3>}
+      {forOfficers ? applications.map(row) : null}
+      {forOfficers && applications.length > 0 && other.length > 0 && <h3 className="section-title">Other documents</h3>}
+      {(forOfficers ? other : docs ?? []).map(row)}
+      {docs && !docs.length && <p className="muted">Nothing here yet.</p>}
       {isOfficer && (
         <form
           className="card form"
@@ -162,16 +190,18 @@ function Bylaws() {
             const f = fileRef.current?.files?.[0];
             run(async () => {
               if (!f) throw new Error('Choose a file');
-              await api.uploadDoc(title.trim() || f.name, f);
+              await api.uploadDoc(title.trim() || f.name.replace(/\.[^.]+$/, ''), f, { audience });
               fileRef.current!.value = '';
+              setTitle('');
               load();
             }, 'Uploaded');
           }}
         >
-          <b>Upload a document</b>
-          <label>Title<input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-          <input ref={fileRef} type="file" accept=".pdf,.doc,.docx,image/*" />
+          <b>{forOfficers ? 'Add an officer document' : 'Add club information'}</b>
+          <label>Title<input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={forOfficers ? 'Meeting minutes, financials…' : 'Chapter Bylaws'} /></label>
+          <input ref={fileRef} type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,image/*" />
           <button className="btn small" disabled={busy}>{busy ? 'Uploading…' : 'Upload'}</button>
+          <p className="muted small">{forOfficers ? 'Only officers can see these.' : 'Every member can see these.'}</p>
         </form>
       )}
     </div>
