@@ -16,7 +16,10 @@
   --head: 'Oswald', 'Arial Narrow', sans-serif;
   --body: 'Inter Variable', system-ui, -apple-system, sans-serif;
   --tabbar-h: 64px;
-  --safe-b: env(safe-area-inset-bottom);
+  /* Room under the tab bar's labels so Netlify's "Powered by Netlify" badge (bottom-right, ~20-55px up)
+     doesn't cover them. Set to 0px once the badge is turned off in Netlify. */
+  --badge-clear: 46px;
+  --safe-b: calc(env(safe-area-inset-bottom) + var(--badge-clear));
   --safe-t: env(safe-area-inset-top);
   color-scheme: dark;
 }

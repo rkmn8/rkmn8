@@ -19,12 +19,6 @@ export function HeadlinesScreen() {
   return (
     <div className="screen">
       <p className="muted intro">Official word from the officers. Every dispatch goes straight to members’ phones.</p>
-      {isOfficer && (
-        <button className="card compose-cta" onClick={() => setComposing(true)}>
-          <span className="dot" /> <b>Send a dispatch</b>
-          <span className="muted small block">Goes to every member’s phone</span>
-        </button>
-      )}
       {items.map((h, i) => {
         const by = h.created_by ? members.get(h.created_by) : null;
         const fresh = i === 0 && Date.now() - new Date(h.created_at).getTime() < 3 * 86400_000;
