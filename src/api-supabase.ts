@@ -217,10 +217,11 @@ export function supabaseApi(url: string, key: string): Api {
       const clean = { ...row, email: row.email?.trim().toLowerCase() || null };
       const { id, ...fields } = clean;
       delete (fields as { profile_id?: unknown }).profile_id;   // linked by the server on sign-up
-      const saved = id
-        ? must(await sb.from('roster').update(fields).eq('id', id).select('*').single())
-        : must(await sb.from('roster').insert(fields).select('*').single());
-      return saved as RosterRow;
+      const res = id
+        ? await sb.from('roster').update(fields).eq('id', id).select('*').single()
+        : await sb.from('roster').insert(fields).select('*').single();
+      if (res.error?.code === '23505') throw new Error('That person is already on the roster with this email. Open their existing entry instead.');
+      return must(res) as RosterRow;
     },
     async emailInvite(rosterId) {
       const { data, error } = await sb.functions.invoke('invite-member', { body: { roster_id: rosterId } });
