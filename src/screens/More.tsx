@@ -8,7 +8,7 @@ import { IphoneCard } from './IphoneCard';
 import type { Doc, DocAudience, Profile, Seat } from '../types';
 import { Applications, ApplicationSettings } from '../apply/Officer';
 import { IBell, IChevron, IDoc, IInstall, IMail, IOut, IPhone, IShield, IStar, IText, IUser, IUsers } from '../icons';
-import { fmtDate } from '../util';
+import { fmtDate, timeAgo } from '../util';
 
 type Page = 'officers' | 'directory' | 'info' | 'docs' | 'profile' | 'members' | 'roster' | 'applications' | 'app-settings' | null;
 
@@ -313,8 +313,8 @@ function ManageMembers() {
                 {m.role === 'officer' ? 'Remove officer rights' : 'Make officer'}
               </button>
               <button className="link danger-text" disabled={busy}
-                onClick={() => confirm(`Mark ${m.full_name || m.email} inactive? They will lose access.`) && act(() => api.updateMember(m.id, { status: 'inactive', role: 'member' }), 'Marked inactive')}>
-                Deactivate
+                onClick={() => confirm(`Remove ${m.full_name || m.email}'s access to the app?\n\nOnly do this for someone who has left the club. To fix a duplicate or a wrong email, edit their roster entry instead.`) && act(() => api.updateMember(m.id, { status: 'inactive', role: 'member' }), 'Access removed')}>
+                Remove access
               </button>
             </>
           )}
@@ -332,6 +332,7 @@ function ManageMembers() {
         </>
       )}
       <p className="muted small">Officers can post headlines and events, approve photos, and manage members.</p>
+      <StatusHistory />
     </div>
   );
 }
@@ -362,6 +363,36 @@ function InstallHelp() {
           </ol>
         </Sheet>
       )}
+    </>
+  );
+}
+
+/** Who changed whose access or officer rights, and when. */
+function StatusHistory() {
+  const { members } = useClub();
+  const [rows, setRows] = useState<Awaited<ReturnType<typeof api.listStatusLog>>>([]);
+  useEffect(() => { api.listStatusLog().then(setRows).catch(() => {}); }, []);
+  if (!rows.length) return null;
+  const name = (id: string | null) => (id ? members.get(id)?.full_name || members.get(id)?.email || 'Former member' : 'the system');
+  const what = (r: (typeof rows)[number]) => {
+    const parts: string[] = [];
+    if (r.old_status !== r.new_status) {
+      parts.push(r.new_status === 'inactive' ? 'removed access' : r.new_status === 'active' ? (r.old_status === 'pending' ? 'approved' : 'restored access') : `set to ${r.new_status}`);
+    }
+    if (r.old_role !== r.new_role) parts.push(r.new_role === 'officer' ? 'made officer' : 'removed officer rights');
+    return parts.join(', ');
+  };
+  return (
+    <>
+      <h3 className="section-title">Recent changes</h3>
+      <div className="card history">
+        {rows.map((r, i) => (
+          <div key={i} className="history-row">
+            <b>{name(r.profile_id)}</b>: {what(r)}
+            <span className="muted small block">by {name(r.changed_by)} · {timeAgo(r.changed_at)}</span>
+          </div>
+        ))}
+      </div>
     </>
   );
 }

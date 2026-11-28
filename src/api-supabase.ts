@@ -234,6 +234,9 @@ export function supabaseApi(url: string, key: string): Api {
     async linkRoster(rosterId, profileId) {
       must(await sb.rpc('link_roster_member', { p_roster_id: rosterId, p_profile_id: profileId }));
     },
+    async listStatusLog() {
+      return must(await sb.from('member_status_log').select('*').order('changed_at', { ascending: false }).limit(40)) as any;
+    },
     async canManageApplications() {
       return !!must(await sb.rpc('can_manage_applications'));
     },

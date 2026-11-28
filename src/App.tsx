@@ -92,7 +92,7 @@ export function App() {
   let body: ReactNode;
   if (phase === 'loading') body = <Splash />;
   else if (phase === 'signedOut' || !me) body = <SignIn />;
-  else if (me.status !== 'active')
+  else if (me.status !== 'active' || !me.full_name.trim())
     body = <ClubCtx.Provider value={club!}><Pending me={me} reload={boot} /></ClubCtx.Provider>;
   else {
     const t = TABS.find((x) => x.id === route.tab)!;
@@ -220,7 +220,7 @@ function Pending({ me, reload }: { me: Profile; reload(): void }) {
   const [name, setName] = useState(me.full_name);
   const [phone, setPhone] = useState(me.phone);
   const [road, setRoad] = useState(me.road_name);
-  const [saved, setSaved] = useState(!!me.full_name);
+  const [saved, setSaved] = useState(!!me.full_name && me.status !== 'active');
   if (me.status === 'inactive')
     return (
       <div className="signin">
@@ -247,6 +247,7 @@ function Pending({ me, reload }: { me: Profile; reload(): void }) {
             e.preventDefault();
             if (!name.trim()) return;
             await api.updateMe({ ...me, full_name: name.trim(), phone: phone.trim(), road_name: road.trim() });
+            if (me.status === 'active') { reload(); return; }   // approved already: just needed a name
             setSaved(true);
             api.sendPush('signup');   // alerts officers: "New member waiting for approval: {name}"
           }}
@@ -255,7 +256,7 @@ function Pending({ me, reload }: { me: Profile; reload(): void }) {
           <label>Full name<input value={name} onChange={(e) => setName(e.target.value)} autoFocus /></label>
           <label>Road name <span className="muted">(optional)</span><input value={road} onChange={(e) => setRoad(e.target.value)} /></label>
           <label>Cell phone<input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
-          <button className="btn">Request access</button>
+          <button className="btn">{me.status === 'active' ? 'Save and continue' : 'Request access'}</button>
         </form>
       )}
     </div>

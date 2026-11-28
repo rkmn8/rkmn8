@@ -152,6 +152,8 @@ export function RosterManager() {
       {editing && (
         <RosterEditor
           initial={editing}
+          key={editing.id ?? 'new'}
+          roster={rows ?? []}
           linkedIds={new Set((rows ?? []).map((r) => r.profile_id).filter((x): x is string => !!x))}
           onClose={() => setEditing(null)}
           onSaved={(row) => { setEditing(row); load(); }}
@@ -161,8 +163,8 @@ export function RosterManager() {
   );
 }
 
-function RosterEditor({ initial, linkedIds, onClose, onSaved }: {
-  initial: Partial<RosterRow>; linkedIds: Set<string>; onClose(): void; onSaved(row: RosterRow): void;
+function RosterEditor({ initial, roster, linkedIds, onClose, onSaved }: {
+  initial: Partial<RosterRow>; roster: RosterRow[]; linkedIds: Set<string>; onClose(): void; onSaved(row: RosterRow): void;
 }) {
   const { members, reloadMembers, toast } = useClub();
   const { busy, run } = useAction();
@@ -174,9 +176,19 @@ function RosterEditor({ initial, linkedIds, onClose, onSaved }: {
   const dirty = JSON.stringify(f) !== JSON.stringify(initial);
 
   async function save(): Promise<RosterRow> {
+    const id = f.id ?? initial.id;
+    if (!id) {
+      // New member: catch someone who's already on the roster (same name, or same name + email).
+      const norm = (s?: string | null) => (s ?? '').trim().toLowerCase();
+      const twin = roster.find((r) => norm(r.first_name) === norm(f.first_name) && norm(r.last_name) === norm(f.last_name));
+      if (twin && !confirm(`${twin.first_name} ${twin.last_name} is already on the roster${twin.active ? '' : ' (inactive)'}${twin.email ? ` (${twin.email})` : ''}. Add them again anyway?`)) {
+        throw new Error('Not added. Open their existing entry in the roster instead.');
+      }
+    }
     if (!f.first_name?.trim() || !f.last_name?.trim()) throw new Error('First and last name are required');
     if (f.email && !/^\S+@\S+\.\S+$/.test(f.email)) throw new Error('That email doesn’t look right');
-    const saved = await api.saveRoster({ ...f, first_name: f.first_name.trim(), last_name: f.last_name.trim() });
+    const saved = await api.saveRoster({ ...f, id, first_name: f.first_name!.trim(), last_name: f.last_name!.trim() });
+    setF(saved);   // from now on this editor updates that row instead of inserting a new one
     // Keep the app account in step with the roster.
     if (linked) {
       if (!saved.active && linked.status === 'active') await api.updateMember(linked.id, { status: 'inactive', role: 'member' });

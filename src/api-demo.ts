@@ -264,6 +264,7 @@ export function demoApi(): Api {
     },
     async emailInvite(id) { db.roster.find((r) => r.id === id)!.invited_at = new Date().toISOString(); save(); return 'invite'; },
     async linkRoster(id, profileId) { db.roster.find((r) => r.id === id)!.profile_id = profileId; save(); },
+    async listStatusLog() { return []; },
     async canManageApplications() { return true; },
     async listProspects() { return demoProspects; },
     async addProspect(p) {

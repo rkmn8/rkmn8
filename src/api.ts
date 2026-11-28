@@ -64,6 +64,8 @@ export interface Api {
   linkRoster(rosterId: string, profileId: string | null): Promise<void>;
   // membership applications (officers)
   canManageApplications(): Promise<boolean>;
+  /** Recent access / officer-rights changes (who changed whom, when). Officers only. */
+  listStatusLog(): Promise<{ profile_id: string; old_status: string | null; new_status: string; old_role: string | null; new_role: string; changed_by: string | null; changed_at: string }[]>;
   listProspects(): Promise<Prospect[]>;
   addProspect(p: { first_name: string; last_name: string; phone: string | null; email: string | null }): Promise<Prospect>;
   updateProspect(id: string, patch: Partial<Pick<Prospect, 'first_name' | 'last_name' | 'phone' | 'email' | 'notes' | 'status' | 'invited_at'>>): Promise<void>;

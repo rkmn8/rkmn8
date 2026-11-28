@@ -612,3 +612,7 @@ fieldset.card legend.eyebrow { padding: 0 4px; }
 .dues-line.total { padding-top: 8px; border-top: 1px solid var(--line-2); font-size: 18px; }
 .dues-line.total b { font: 700 26px/1 var(--head); color: var(--gold-hi); }
 .app-dues { padding: 10px 12px; border: 1px solid rgba(224, 176, 64, 0.4); border-radius: var(--r); font-size: 15px; }
+
+.history { padding: 4px 16px; }
+.history-row { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.history-row:last-child { border-bottom: 0; }
