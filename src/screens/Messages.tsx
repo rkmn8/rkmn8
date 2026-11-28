@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
-import { Avatar, displayName, Sheet, TopAction, useAction, useClub } from '../club';
+import { Avatar, displayName, Sheet, TopAction, useAction, useClub, useKnownMembers } from '../club';
 import type { Headline, Post } from '../types';
 import { IPlus, IReply, ISend } from '../icons';
 import { timeAgo } from '../util';
@@ -11,6 +11,7 @@ export function HeadlinesScreen() {
   const [composing, setComposing] = useState(false);
   const { run } = useAction();
   const load = useCallback(() => api.listHeadlines().then(setItems), []);
+  useKnownMembers(items.map((h) => h.created_by));
   useEffect(() => {
     load();
     return api.subscribe('headlines', load);
@@ -84,6 +85,7 @@ export function FeedScreen() {
   const [reply, setReply] = useState('');
   const { busy, run } = useAction();
   const load = useCallback(() => api.listPosts().then(setPosts), []);
+  useKnownMembers(posts.map((p) => p.created_by));
   useEffect(() => {
     load();
     return api.subscribe('posts', load);

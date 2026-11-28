@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
-import { displayName, Sheet, useAction, useClub } from '../club';
+import { displayName, Sheet, useAction, useClub, useKnownMembers } from '../club';
 import type { Photo } from '../types';
 import { ICamera, ICheck, IDownload, ITrash } from '../icons';
 import { timeAgo } from '../util';
@@ -14,6 +14,7 @@ export function PhotosScreen() {
   const input = useRef<HTMLInputElement>(null);
   const { busy, run } = useAction();
   const load = useCallback(() => api.listPhotos().then(setPhotos), []);
+  useKnownMembers(photos.map((p) => p.uploaded_by));
   useEffect(() => { load(); }, [load]);
 
   const approved = photos.filter((p) => p.status === 'approved');

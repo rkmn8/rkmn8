@@ -62,6 +62,13 @@ export function App() {
     return api.onAuthChange(boot);
   }, [boot]);
 
+  // Phones keep the app open for days: refresh the member list whenever it comes back to the foreground.
+  useEffect(() => {
+    const onShow = () => { if (document.visibilityState === 'visible' && me?.status === 'active') reloadMembers(); };
+    document.addEventListener('visibilitychange', onShow);
+    return () => document.removeEventListener('visibilitychange', onShow);
+  }, [me?.status, reloadMembers]);
+
   useEffect(() => {
     const on = () => transition(() => setRoute(parseHash()));
     addEventListener('hashchange', on);

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { IClose } from './icons';
 import type { Profile } from './types';
@@ -17,7 +17,7 @@ export const ClubCtx = createContext<Club>(null as unknown as Club);
 export const useClub = () => useContext(ClubCtx);
 
 export function displayName(p: Profile | undefined | null) {
-  if (!p) return 'Former member';
+  if (!p) return 'Member';
   const name = p.full_name || p.email;
   return p.road_name ? `${name} “${p.road_name}”` : name;
 }
@@ -54,6 +54,21 @@ export function Sheet({ title, onClose, children }: { title: string; onClose(): 
     </div>,
     document.body,
   );
+}
+
+/**
+ * The member list is loaded once at startup. When content shows up from someone we don't know yet
+ * (they joined after this phone loaded the list), reload it so their name and photo appear.
+ */
+export function useKnownMembers(ids: (string | null | undefined)[]) {
+  const { members, reloadMembers } = useClub();
+  const tried = useRef(new Set<string>());
+  useEffect(() => {
+    const missing = ids.filter((id): id is string => !!id && !members.has(id) && !tried.current.has(id));
+    if (!missing.length) return;
+    missing.forEach((id) => tried.current.add(id));
+    reloadMembers();
+  }, [ids.join(','), members]);  // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** Renders a button into the top bar's action slot (always visible, never covered by floating badges). */
