@@ -103,8 +103,10 @@ export function App() {
               <h1>{subTitle ?? t.title}</h1>
             </div>
             {api.demo && <span className="demo-tag">Demo</span>}
+            {/* Screens put their main officer action here (New dispatch / Event / Member) */}
+            <div id="topbar-action" className="topbar-action" />
+            <div className="stripe" aria-hidden />
           </header>
-          <div className="stripe" aria-hidden />
           <main className="content">
             {route.tab === 'calendar' && (
               <CalendarScreen openId={route.sub} onOpen={(id) => go('calendar', id)} />

@@ -44,8 +44,9 @@ p { margin: 0 0 0.75em; }
 .topbar {
   position: sticky; top: 0; z-index: 20;
   display: flex; align-items: center; gap: 12px;
-  padding: calc(10px + var(--safe-t)) 18px 10px;
-  background: rgba(10, 10, 11, 0.9);
+  padding: calc(14px + var(--safe-t)) 18px 14px;
+  padding-left: max(18px, env(safe-area-inset-left)); padding-right: max(18px, env(safe-area-inset-right));
+  background: var(--bg);   /* solid: nothing shows through under the status bar */
   backdrop-filter: saturate(160%) blur(18px);
   -webkit-backdrop-filter: saturate(160%) blur(18px);
 }
@@ -63,7 +64,7 @@ p { margin: 0 0 0.75em; }
 
 /* Reflective turnout-gear stripe */
 .stripe {
-  position: sticky; top: calc(62px + var(--safe-t)); z-index: 19; height: 5px;
+  position: absolute; left: 0; right: 0; bottom: -5px; height: 5px; pointer-events: none;
   background:
     linear-gradient(100deg, transparent 0 40%, rgba(255, 255, 255, 0.85) 50%, transparent 60%) -200% 0 / 50% 100% no-repeat,
     linear-gradient(var(--gold) 0 30%, var(--silver) 30% 70%, var(--gold) 70%);
@@ -289,7 +290,7 @@ input[type='file'] { padding: 9px; min-height: 0; }
 .meta .link { margin-left: auto; }
 
 /* ───────── Chat ───────── */
-.composer { display: flex; align-items: flex-end; gap: 10px; padding: 10px; position: sticky; top: calc(70px + var(--safe-t)); z-index: 5; }
+.composer { display: flex; align-items: flex-end; gap: 10px; padding: 10px; position: sticky; top: calc(80px + var(--safe-t)); z-index: 5; }
 .composer textarea { min-height: 44px; border: 0; background: transparent; padding: 10px 4px; resize: none; box-shadow: none !important; }
 .composer .btn { min-height: 40px; padding: 0 12px; }
 .post header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
@@ -450,3 +451,36 @@ ol { padding-left: 20px; } ol li { margin-bottom: 6px; }
 .iphone-head .link { margin-left: auto; }
 .iphone-card p, .iphone-card ol { margin: 0; }
 .iphone-card ol li { margin-bottom: 3px; }
+
+/* ───────── Top-bar officer action + dispatch prompt ───────── */
+.topbar-action:empty { display: none; }
+.topbar-action { flex: none; }
+.top-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px 0 10px; border-radius: 4px;
+  background: linear-gradient(180deg, #e0241a, var(--red) 55%, #a8120b); color: #fff;
+  font: 600 13px/1 var(--head); letter-spacing: 0.12em; text-transform: uppercase;
+  box-shadow: 0 6px 18px -8px rgba(208, 26, 16, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+.top-btn:active { transform: scale(0.97); }
+.compose-cta { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 10px; border-color: rgba(208, 26, 16, 0.45); }
+.compose-cta .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--red); animation: ping 1.8s infinite; }
+.compose-cta .block { grid-column: 2; }
+.content { padding-top: 22px; }
+
+/* ───────── Invite templates ───────── */
+.tmpl-cta { display: flex; align-items: center; gap: 14px; border-color: rgba(224, 176, 64, 0.4); }
+.tmpl-cta > svg { color: var(--gold); flex: none; }
+.seg.full { display: flex; width: 100%; margin-bottom: 10px; }
+.seg.full button { flex: 1; }
+.tmpl-note { margin: 0 0 10px; }
+.tmpl-text { font-size: 14.5px; line-height: 1.45; margin-bottom: 10px; }
+.qr { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px; margin: 10px 0; border: 1px solid var(--line-2); border-radius: var(--r); background: #fff; color: #0a0a0b; }
+.qr img { width: 220px; height: 220px; }
+.qr .muted { color: #555; }
+.qr .link { color: #82100a; }
+
+/* Officer action in the top bar: keep the title on one line */
+.topbar-title h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar:has(.topbar-action:not(:empty)) .topbar-title h1 { font-size: 20px; }
+.topbar:has(.topbar-action:not(:empty)) .demo-tag { display: none; }
+@media (max-width: 360px) { .top-btn { padding: 0 10px 0 8px; font-size: 12px; } }

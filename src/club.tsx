@@ -56,6 +56,13 @@ export function Sheet({ title, onClose, children }: { title: string; onClose(): 
   );
 }
 
+/** Renders a button into the top bar's action slot (always visible, never covered by floating badges). */
+export function TopAction({ children }: { children: ReactNode }) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => { setSlot(document.getElementById('topbar-action')); }, []);
+  return slot ? createPortal(children, slot) : null;
+}
+
 /** Runs an async action, shows errors as a toast, and tracks busy state. */
 export function useAction() {
   const { toast } = useClub();

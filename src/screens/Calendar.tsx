@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
-import { Sheet, useAction, useClub } from '../club';
+import { Sheet, TopAction, useAction, useClub } from '../club';
 import { IChevron, IChevronL, IClock, IDownload, IEdit, INav, IPin, IPlus, ISync } from '../icons';
 import { IphoneCard } from './IphoneCard';
 import { CATEGORY, type ClubEvent, type EventCategory } from '../types';
@@ -140,8 +140,9 @@ export function CalendarScreen({ openId, onOpen }: { openId: string | null; onOp
       )}
 
       {isOfficer && (
+        <TopAction>
         <button
-          className="fab"
+          className="top-btn"
           onClick={() => {
             const s = new Date(selected);
             s.setHours(19, 0, 0, 0);
@@ -149,8 +150,9 @@ export function CalendarScreen({ openId, onOpen }: { openId: string | null; onOp
             setEditing({ starts_at: s.toISOString(), category: 'meeting' });
           }}
         >
-          <IPlus /> Event
+          <IPlus width={18} height={18} /> Event
         </button>
+        </TopAction>
       )}
 
       {openEvent && !editing && (

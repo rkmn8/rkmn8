@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
-import { Avatar, displayName, Sheet, useAction, useClub } from '../club';
+import { Avatar, displayName, Sheet, TopAction, useAction, useClub } from '../club';
 import type { Headline, Post } from '../types';
 import { IPlus, IReply, ISend } from '../icons';
 import { timeAgo } from '../util';
@@ -19,6 +19,12 @@ export function HeadlinesScreen() {
   return (
     <div className="screen">
       <p className="muted intro">Official word from the officers. Every dispatch goes straight to members’ phones.</p>
+      {isOfficer && (
+        <button className="card compose-cta" onClick={() => setComposing(true)}>
+          <span className="dot" /> <b>Send a dispatch</b>
+          <span className="muted small block">Goes to every member’s phone</span>
+        </button>
+      )}
       {items.map((h, i) => {
         const by = h.created_by ? members.get(h.created_by) : null;
         const fresh = i === 0 && Date.now() - new Date(h.created_at).getTime() < 3 * 86400_000;
@@ -39,7 +45,11 @@ export function HeadlinesScreen() {
         );
       })}
       {!items.length && <p className="muted">No dispatches yet.</p>}
-      {isOfficer && <button className="fab" onClick={() => setComposing(true)}><IPlus /> Dispatch</button>}
+      {isOfficer && (
+        <TopAction>
+          <button className="top-btn" onClick={() => setComposing(true)}><IPlus width={18} height={18} /> Dispatch</button>
+        </TopAction>
+      )}
       {composing && <HeadlineForm onClose={() => setComposing(false)} onDone={() => { setComposing(false); load(); }} />}
     </div>
   );

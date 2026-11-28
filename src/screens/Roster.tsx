@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
-import { Avatar, Sheet, useAction, useClub } from '../club';
+import { Avatar, Sheet, TopAction, useAction, useClub } from '../club';
 import { IMail, IPhone, IPlus, ISearch, IText } from '../icons';
 import type { DirectoryEntry, Profile, RosterRow } from '../types';
 import { timeAgo } from '../util';
+import { InviteTemplates } from './InviteTemplates';
 
-export const APP_URL = 'https://rkmn8.netlify.app';
+import { APP_URL } from '../config';
+export { APP_URL };
 export const INVITE_TEXT = `You're invited to the MN Red Knights Chapter 8 app. Sign in with your email at ${APP_URL}`;
 export const OFFICES = ['President', 'Vice-President', 'Secretary', 'Treasurer', 'Quartermaster', 'Road Captain'];
 const CATEGORIES = ['Active', 'Charter', 'Social', 'Compassionate Honorary Member'];
@@ -86,6 +88,7 @@ export function RosterManager() {
   const [q, setQ] = useState('');
   const [show, setShow] = useState<'active' | 'inactive'>('active');
   const [editing, setEditing] = useState<Partial<RosterRow> | null>(null);
+  const [templates, setTemplates] = useState(false);
   const load = () => api.listRoster().then(setRows);
   useEffect(() => { load(); }, []);
 
@@ -106,6 +109,11 @@ export function RosterManager() {
 
   return (
     <div className="screen">
+      <button className="card tmpl-cta" onClick={() => setTemplates(true)}>
+        <IMail width={24} height={24} />
+        <span><b>Invite templates</b>
+        <span className="muted small block">Ready-made messages for members and potential members, plus a QR code</span></span>
+      </button>
       <div className="stats">
         <div><b>{counts.total}</b><span>Members</span></div>
         <div><b>{counts.onApp}</b><span>On the app</span></div>
@@ -137,7 +145,10 @@ export function RosterManager() {
         );
       })}
       {rows && !list.length && <p className="muted">Nobody here.</p>}
-      <button className="fab" onClick={() => setEditing({ active: true })}><IPlus /> Member</button>
+      <TopAction>
+        <button className="top-btn" onClick={() => setEditing({ active: true })}><IPlus width={18} height={18} /> Member</button>
+      </TopAction>
+      {templates && <InviteTemplates onClose={() => setTemplates(false)} />}
       {editing && (
         <RosterEditor
           initial={editing}
