@@ -408,22 +408,44 @@ function SyncSheet({ onClose }: { onClose(): void }) {
   useEffect(() => {
     api.calendarFeedUrl().then(setUrl);
   }, []);
+  // Apple Calendar wants webcal://. Outlook rejects webcal:// as "not secure" and needs the https:// link.
   const webcal = url?.replace(/^https?:/, 'webcal:');
+  const name = encodeURIComponent('Red Knights MN 8');
   const google = url ? `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal!)}` : '';
+  const outlookPersonal = url ? `https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(url)}&name=${name}` : '';
+  const outlookWork = url ? `https://outlook.office.com/calendar/0/addfromweb?url=${encodeURIComponent(url)}&name=${name}` : '';
+  const copy = () => navigator.clipboard.writeText(url!).then(() => toast('Secure link copied'));
 
   return (
     <Sheet title="Sync to my calendar" onClose={onClose}>
-      <p>Subscribe once and every club event shows up in your phone’s calendar. Changes officers make update automatically.</p>
+      <p>Subscribe once and every club event shows up in your calendar. Changes officers make update automatically.</p>
       {api.demo || !url ? (
         <p className="notice">The sync link turns on once the app is connected to the club’s account. (You’re looking at the demo.)</p>
       ) : (
         <div className="stack">
-          <a className="btn" href={webcal}>iPhone / Apple Calendar / Outlook</a>
-          <a className="btn ghost" href={google} target="_blank" rel="noreferrer">Google Calendar (Android)</a>
-          <button className="btn ghost" onClick={() => navigator.clipboard.writeText(url).then(() => toast('Link copied'))}>Copy link</button>
+          <h3 className="sync-h">Outlook</h3>
+          <div className="btn-row">
+            <a className="btn" href={outlookPersonal} target="_blank" rel="noreferrer">Outlook.com</a>
+            <a className="btn" href={outlookWork} target="_blank" rel="noreferrer">Work / Microsoft 365</a>
+          </div>
           <p className="muted small">
-            Google: after it opens, tap <b>Add</b>. On Android, open the Google Calendar app → Settings → make sure
-            “Red Knights MN 8” is turned on so it syncs to your phone. Keep this link within the club.
+            Sign in if asked, then tap <b>Import</b> (or <b>Subscribe</b>). It shows up in the Outlook app on your phone and computer.
+            Outlook app on a computer instead: <b>Add calendar → Subscribe from web</b> (classic Outlook: <b>Add Calendar → From Internet</b>)
+            and paste the link from <b>Copy secure link</b> below.
+          </p>
+
+          <h3 className="sync-h">iPhone / Apple Calendar</h3>
+          <a className="btn ghost" href={webcal}>Subscribe in Apple Calendar</a>
+
+          <h3 className="sync-h">Google Calendar (Android)</h3>
+          <a className="btn ghost" href={google} target="_blank" rel="noreferrer">Add to Google Calendar</a>
+          <p className="muted small">
+            Tap <b>Add</b>. On Android, open Google Calendar → Settings and make sure “Red Knights MN 8” is turned on so it syncs to your phone.
+          </p>
+
+          <button className="btn ghost" onClick={copy}>Copy secure link (https)</button>
+          <p className="muted small">
+            Outlook and Google check for updates every few hours, so a new event can take a little while to appear. Keep this link within the club.
           </p>
           {isOfficer && (
             <button

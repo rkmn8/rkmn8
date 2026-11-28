@@ -510,3 +510,5 @@ ol { padding-left: 20px; } ol li { margin-bottom: 6px; }
 .lb-actions .btn { flex: 1; min-width: 0; }
 .badge.inline { position: static; margin-left: 8px; display: inline-block; }
 .lb-btn:focus:not(:focus-visible) { outline: none; }
+
+.sync-h { font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold); margin: 10px 0 0; }
