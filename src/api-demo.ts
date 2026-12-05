@@ -287,6 +287,12 @@ export function demoApi(): Api {
       Object.assign(demoProspects.find((p) => p.id === prospectId)!, { status: decision, membership_type: membershipType, decided_at: new Date().toISOString(), decided_by: db.me });
     },
     async getAppSettings() { return demoConfig; },
+    async inviteProspect(p) {
+      const row: Prospect = { id: rid(), token: crypto.randomUUID(), status: 'invited', invited_by: db.me, invited_at: new Date().toISOString(),
+        submitted_at: null, membership_type: null, decided_by: null, decided_at: null, decision_note: null, roster_id: null, notes: null, ...p };
+      demoProspects.unshift(row);
+      return { token: row.token, invite_sms: demoConfig.invite_sms ?? null };
+    },
     async saveAppSettings(config) { demoConfig = config; },
     async markInvited(id) { db.roster.find((r) => r.id === id)!.invited_at = new Date().toISOString(); save(); },
   };

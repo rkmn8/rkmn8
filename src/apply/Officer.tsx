@@ -16,6 +16,38 @@ const smsHref = (p: Prospect, cfg: AppConfig | null) => {
   const msg = (cfg?.invite_sms || DEFAULT_INVITE_SMS).replace('{first}', p.first_name || 'there').replace('{link}', applyLink(p));
   return `sms:${digits(p.phone)}?&body=${encodeURIComponent(msg)}`;
 };
+
+// ───────── Invite a prospect (every member: send the link, nothing else) ─────────
+export function InviteProspect({ onDone }: { onDone(): void }) {
+  const [f, setF] = useState({ first_name: '', last_name: '', phone: '', email: '' });
+  const { busy, run } = useAction();
+  return (
+    <div className="screen">
+      <p className="muted intro">Text someone the chapter's membership application. They read about the chapter, then fill out and sign it on their phone. Officers take it from there.</p>
+      <form className="form card" onSubmit={(e) => {
+        e.preventDefault();
+        run(async () => {
+          if (!f.first_name.trim()) throw new Error('Add their first name');
+          if (digits(f.phone).length < 10) throw new Error('Add their mobile number to text the link');
+          const r = await api.inviteProspect({ first_name: f.first_name.trim(), last_name: f.last_name.trim(), phone: f.phone.trim(), email: f.email.trim() || null });
+          const msg = (r.invite_sms || DEFAULT_INVITE_SMS).replace('{first}', f.first_name.trim()).replace('{link}', `${APP_URL}/apply/${r.token}`);
+          window.location.href = `sms:${digits(f.phone)}?&body=${encodeURIComponent(msg)}`;
+          onDone();
+        });
+      }}>
+        <div className="two">
+          <label>First name<input value={f.first_name} onChange={(e) => setF({ ...f, first_name: e.target.value })} autoFocus /></label>
+          <label>Last name<input value={f.last_name} onChange={(e) => setF({ ...f, last_name: e.target.value })} /></label>
+        </div>
+        <label>Mobile<input type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
+        <label>Email <span className="muted">(optional)</span><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
+        <p className="muted small">Your Messages app opens with the link filled in. The link works for 60 days.</p>
+        <button className="btn" disabled={busy}><IText width={18} height={18} /> Text the application</button>
+      </form>
+    </div>
+  );
+}
+
 const STATUS: Record<ProspectStatus, { label: string; cls: string }> = {
   submitted: { label: 'Ready for review', cls: 'warn' },
   invited: { label: 'Invited', cls: '' },

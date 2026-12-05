@@ -20,7 +20,7 @@ const TABS: { id: Tab; label: string; title: string; Icon: typeof ICalendar }[] 
 ];
 const SUBTITLES: Record<string, string> = {
   officers: 'Officers', directory: 'Members', info: 'Club Information', docs: 'Officer Documents',
-  applications: 'Applications', 'app-settings': 'Application Setup', profile: 'My Profile', members: 'Approvals',
+  applications: 'Applications', invite: 'Invite a Prospect', 'app-settings': 'Application Setup', profile: 'My Profile', members: 'Approvals',
   roster: 'Roster & Invites',
 };
 

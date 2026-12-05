@@ -6,11 +6,11 @@ import { disablePush, enablePush, pushState, type PushState } from '../push';
 import { Directory, RosterManager } from './Roster';
 import { IphoneCard } from './IphoneCard';
 import type { Doc, DocAudience, Profile, Seat } from '../types';
-import { Applications, ApplicationSettings } from '../apply/Officer';
+import { Applications, ApplicationSettings, InviteProspect } from '../apply/Officer';
 import { IBell, IChevron, IDoc, IInstall, IMail, IOut, IPhone, IShield, IStar, IText, IUser, IUsers } from '../icons';
 import { fmtDate, timeAgo } from '../util';
 
-type Page = 'officers' | 'directory' | 'info' | 'docs' | 'profile' | 'members' | 'roster' | 'applications' | 'app-settings' | null;
+type Page = 'officers' | 'directory' | 'info' | 'docs' | 'profile' | 'members' | 'roster' | 'applications' | 'app-settings' | 'invite' | null;
 
 export function MoreScreen({ page, go }: { page: Page; go(p: Page): void }) {
   const { isOfficer, members } = useClub();
@@ -26,6 +26,7 @@ export function MoreScreen({ page, go }: { page: Page; go(p: Page): void }) {
   if (page === 'info') return <Documents audience="members" />;
   if (page === 'docs' && isOfficer) return <Documents audience="officers" />;
   if (page === 'applications' && isOfficer) return <Applications go={go as (p: string) => void} />;
+  if (page === 'invite') return <InviteProspect onDone={() => go(null)} />;
   if (page === 'app-settings' && isOfficer) return <ApplicationSettings />;
   if (page === 'profile') return <MyProfile />;
   if (page === 'members' && isOfficer) return <ManageMembers />;
@@ -38,6 +39,7 @@ export function MoreScreen({ page, go }: { page: Page; go(p: Page): void }) {
         <button onClick={() => go('directory')}><IUsers /> Member directory <span className="chev"><IChevron /></span></button>
         <button onClick={() => go('info')}><IDoc /> Club information &amp; bylaws <span className="chev"><IChevron /></span></button>
         <button onClick={() => go('profile')}><IUser /> My profile &amp; notifications <span className="chev"><IChevron /></span></button>
+        <button onClick={() => go('invite')}><IText /> Invite a prospect <span className="chev"><IChevron /></span></button>
       </div>
       {isOfficer && (
         <>

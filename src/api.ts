@@ -72,6 +72,8 @@ export interface Api {
   getApplication(prospectId: string): Promise<Application | null>;
   decideApplication(prospectId: string, decision: 'accepted' | 'rejected', membershipType: string | null, note: string): Promise<void>;
   getAppSettings(): Promise<AppConfig>;
+  /** Any member: create a prospect and get back only their link token and the invite text wording. */
+  inviteProspect(p: { first_name: string; last_name: string; phone: string; email: string | null }): Promise<{ token: string; invite_sms: string | null }>;
   saveAppSettings(config: AppConfig): Promise<void>;
 }
 

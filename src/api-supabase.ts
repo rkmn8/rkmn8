@@ -261,6 +261,11 @@ export function supabaseApi(url: string, key: string): Api {
     async decideApplication(prospectId, decision, membershipType, note) {
       must(await sb.rpc('decide_application', { p_prospect_id: prospectId, p_decision: decision, p_membership_type: membershipType, p_note: note }));
     },
+    async inviteProspect(p) {
+      const rows = must(await sb.rpc('invite_prospect', { p_first_name: p.first_name, p_last_name: p.last_name, p_phone: p.phone, p_email: p.email })) as
+        { token: string; invite_sms: string | null }[];
+      return rows[0];
+    },
     async getAppSettings() {
       return (must(await sb.from('application_settings').select('config').eq('id', 1).single()) as { config: AppConfig }).config;
     },
