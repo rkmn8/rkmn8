@@ -9,7 +9,7 @@ import { InviteTemplates } from './InviteTemplates';
 import { APP_URL } from '../config';
 export { APP_URL };
 export const INVITE_TEXT = `You're invited to the MN Red Knights Chapter 8 app. Sign in with your email at ${APP_URL}`;
-export const OFFICES = ['President', 'Vice-President', 'Secretary', 'Treasurer', 'Quartermaster', 'Road Captain'];
+export const OFFICES = ['President', 'Vice-President', 'Secretary', 'Treasurer', 'Quartermaster', 'Road Captain', 'Sergeant at Arms'];
 const CATEGORIES = ['Active', 'Charter', 'Social', 'Compassionate Honorary Member'];
 
 const digits = (p: string | null | undefined) => (p ?? '').replace(/[^\d+]/g, '');
