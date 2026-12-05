@@ -1,5 +1,7 @@
 // RKMN8 service worker: push notifications + offline app shell.
-const CACHE = 'rkmn8-v4';
+const CACHE = 'rkmn8-v5';
+// Unread count for the red badge on the home-screen icon. Kept in its own cache so it survives the worker stopping.
+const BADGE = 'rkmn8-badge';
 const SHELL = ['/', '/index.html', '/logo.png', '/manifest.webmanifest', '/icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
@@ -7,7 +9,7 @@ self.addEventListener('install', (e) => {
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+    caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== BADGE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -31,6 +33,18 @@ self.addEventListener('fetch', (e) => {
   }
 });
 
+// Adds one to the icon badge (iPhone home-screen app on iOS 16.4+, Android, desktop). The app clears it when opened.
+async function bumpBadge() {
+  if (!self.navigator.setAppBadge) return;
+  try {
+    const c = await caches.open(BADGE);
+    const hit = await c.match('/count');
+    const n = (hit ? Number(await hit.text()) || 0 : 0) + 1;
+    await c.put('/count', new Response(String(n)));
+    await self.navigator.setAppBadge(n);
+  } catch { /* a badge is nice to have, never block the notification */ }
+}
+
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data && e.data.text() }; }
@@ -42,7 +56,7 @@ self.addEventListener('push', (e) => {
       badge: '/icons/icon-192.png',
       data: { url: d.url || '/' },
       vibrate: [80, 40, 80],
-    }),
+    }).then(bumpBadge),
   );
 });
 
