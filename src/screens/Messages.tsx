@@ -90,6 +90,37 @@ export const REACTIONS: { kind: ReactionKind; emoji: string; label: string }[] =
 ];
 const EMOJI = Object.fromEntries(REACTIONS.map((r) => [r.kind, r.emoji])) as Record<ReactionKind, string>;
 
+/**
+ * "Ride" is a drawn cruiser (low seat, teardrop tank, V-twin, raked fork, pull-back bars) instead of the 🏍️ emoji,
+ * which is a sport bike on most phones. Everything else uses the phone's own emoji.
+ */
+const Cruiser = () => (
+  <svg className="emo cruiser" viewBox="0 0 64 40" aria-hidden>
+    <path d="M3.5 29a10.5 10.5 0 0 1 20-4.5" fill="none" stroke="#b3140c" strokeWidth="3" strokeLinecap="round" />
+    <circle cx="13" cy="30" r="8.2" fill="none" stroke="#2b2b31" strokeWidth="3.6" />
+    <circle cx="13" cy="30" r="5.6" fill="none" stroke="#9aa1aa" strokeWidth="1" />
+    <circle cx="13" cy="30" r="1.8" fill="#c9ced6" />
+    <circle cx="53" cy="30" r="8.2" fill="none" stroke="#2b2b31" strokeWidth="3.6" />
+    <circle cx="53" cy="30" r="5.6" fill="none" stroke="#9aa1aa" strokeWidth="1" />
+    <circle cx="53" cy="30" r="1.8" fill="#c9ced6" />
+    <path d="M13 30 L24 21 L41 18 L48 13 M24 21 L27 30 L40 29 L41 18" fill="none" stroke="#222" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
+    <path d="M53 30 L45 9" stroke="#c9ced6" strokeWidth="2.2" strokeLinecap="round" />
+    <path d="M45.5 27.5a8 8 0 0 1 13-1.5" fill="none" stroke="#b3140c" strokeWidth="2.4" strokeLinecap="round" />
+    <path d="M27 27 L24.5 19.5 L28.5 18.5 L31 26 Z" fill="#8a9098" />
+    <path d="M31 26 L33.5 18.5 L37.5 19.5 L34.5 27 Z" fill="#8a9098" />
+    <path d="M24.8 20.6h3.8M25.3 22.2h3.6M25.8 23.8h3.4M33.2 20.6h3.8M32.8 22.2h3.6M32.3 23.8h3.4" stroke="#5c6168" strokeWidth=".7" />
+    <rect x="26" y="25.5" width="10" height="5" rx="2" fill="#6b7179" />
+    <path d="M34 28 L22 32.5 L2.5 33" fill="none" stroke="#dfe3e8" strokeWidth="1.8" strokeLinecap="round" />
+    <path d="M36 25 L26 30.5 L4 30.8" fill="none" stroke="#c9ced6" strokeWidth="1.6" strokeLinecap="round" />
+    <path d="M14 18.5 C17 21, 22 21.5, 25 19.5 C26 18.5, 26.5 17.5, 27 17 L18 17 C16 17, 14.5 17.5, 14 18.5Z" fill="#3a3530" />
+    <path d="M26 17.5 C27 13.5, 33 12, 39 12.5 C42 12.8, 43.5 14, 43 15.5 C42.5 17.5, 38 18.5, 33 18.5 C29 18.5, 26.5 18.5, 26 17.5Z" fill="#d01a10" />
+    <path d="M29 14.6 C32 13.4, 37 13.2, 40 13.8" fill="none" stroke="#ff6a5c" strokeWidth=".9" strokeLinecap="round" opacity=".8" />
+    <path d="M45 9.5 L44 5.5 L39.5 5" fill="none" stroke="#dfe3e8" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="47.8" cy="12.6" r="2.4" fill="#f6d27a" stroke="#c9ced6" strokeWidth=".8" />
+  </svg>
+);
+const Emo = ({ kind }: { kind: ReactionKind }) => (kind === 'ride' ? <Cruiser /> : <span className="emo">{EMOJI[kind]}</span>);
+
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Members tagged in a text: every active member whose "@Full Name" appears in it. */
@@ -181,12 +212,12 @@ function Reactions({ postId, list, picking, setPicking, onReact, children }: {
     <>
       <div className="post-actions">
         <button className={`link react-btn ${mine ? 'on' : ''}`} onClick={() => setPicking(!picking)} aria-expanded={picking}>
-          {mine ? <><span className="emo">{EMOJI[mine]}</span> {REACTIONS.find((r) => r.kind === mine)!.label}</> : <><IReact /> React</>}
+          {mine ? <><Emo kind={mine} /> {REACTIONS.find((r) => r.kind === mine)!.label}</> : <><IReact /> React</>}
         </button>
         {children}
         {counts.length > 0 && (
           <button className="reaction-sum" onClick={() => setWho(true)} aria-label="See who reacted">
-            {counts.slice(0, 3).map((c) => <span key={c.kind} className="emo">{c.emoji}</span>)} {list.length}
+            {counts.slice(0, 3).map((c) => <Emo key={c.kind} kind={c.kind} />)} {list.length}
           </button>
         )}
       </div>
@@ -194,7 +225,7 @@ function Reactions({ postId, list, picking, setPicking, onReact, children }: {
         <div className="reaction-picker" role="group" aria-label="Pick a reaction">
           {REACTIONS.map((r) => (
             <button key={r.kind} className={mine === r.kind ? 'on' : ''} onClick={() => { onReact(mine === r.kind ? null : r.kind); setPicking(false); }}>
-              <span className="emo">{r.emoji}</span><span>{r.label}</span>
+              <Emo kind={r.kind} /><span>{r.label}</span>
             </button>
           ))}
         </div>
@@ -203,7 +234,7 @@ function Reactions({ postId, list, picking, setPicking, onReact, children }: {
         <Sheet title="Reactions" onClose={() => setWho(false)}>
           {counts.map((c) => (
             <div key={c.kind} className="who-group">
-              <h3 className="section-title"><span className="emo">{c.emoji}</span> {c.label} ({c.n})</h3>
+              <h3 className="section-title"><Emo kind={c.kind} /> {c.label} ({c.n})</h3>
               {list.filter((x) => x.kind === c.kind).map((x) => {
                 const m = members.get(x.user_id);
                 return <div key={x.user_id + postId} className="who-row"><Avatar p={m} size={28} /> {displayName(m)}</div>;

@@ -330,6 +330,10 @@ input[type='file'] { padding: 9px; min-height: 0; }
   color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
 .reaction-picker .emo { font-size: 26px; transition: transform .12s; }
 .reaction-picker button:active .emo { transform: scale(1.25); }
+.emo.cruiser { display: inline-block; width: 1.6em; height: 1em; vertical-align: -0.12em; }
+.reaction-sum .cruiser { width: 22px; height: 14px; }
+.reaction-picker .cruiser { width: 40px; height: 26px; }
+.post-actions .react-btn .cruiser { width: 24px; height: 15px; }
 .reaction-picker button.on { background: rgba(208,26,16,.18); color: var(--text); box-shadow: inset 0 0 0 1px var(--red); }
 @keyframes react-pop { from { opacity: 0; transform: translateY(-4px) scale(.97); } to { opacity: 1; transform: none; } }
 .who-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
