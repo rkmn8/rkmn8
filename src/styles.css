@@ -691,3 +691,34 @@ fieldset.card legend.eyebrow { padding: 0 4px; }
 .inbox-dot { flex: none; width: 9px; height: 9px; margin-top: 6px; border-radius: 50%; background: transparent; }
 .inbox-item.unread { border-color: rgba(208,26,16,.5); background: linear-gradient(90deg, rgba(208,26,16,.12), transparent 60%), var(--surface); }
 .inbox-item.unread .inbox-dot { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+/* ───────── Finances ───────── */
+.fin-year { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.fin-year select { width: auto; min-height: 36px; padding: 0 30px 0 12px; font-weight: 600; }
+.fin-stats b { font-size: 19px; }
+.pos { color: #7fd18b; }
+.neg { color: #ff8a7f; }
+.fin-stats b.pos { color: #7fd18b; }
+.fin-stats b.neg { color: #ff8a7f; }
+.fin-row { display: flex; align-items: flex-start; gap: 12px; width: 100%; text-align: left; padding: 12px; margin-bottom: 8px; color: var(--text); }
+.fin-date { flex: none; width: 46px; font: 600 12px/1.25 var(--head); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding-top: 2px; }
+.fin-amt { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; padding-top: 1px; }
+.fin-flags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.fin-flags span { font: 600 9.5px/1 var(--head); letter-spacing: .14em; text-transform: uppercase; padding: 4px 6px; border-radius: 3px; border: 1px solid var(--line-2); }
+.fin-flags .ok { color: #7fd18b; border-color: rgba(127,209,139,.35); }
+.fin-flags .warn { color: var(--gold-hi); border-color: rgba(224,176,64,.45); }
+.fin-flags .dim { color: var(--muted); }
+.fin-actions { display: flex; gap: 16px; }
+.fin-row.bank .bank-desc { font-size: 13.5px; word-break: break-word; }
+.fin-row.bank.matched { opacity: .75; }
+.fin-import { display: flex; flex-direction: column; gap: 8px; padding: 12px; margin-bottom: 4px; }
+.fin-import .btn { align-self: flex-start; }
+.fin-import p { margin: 0; }
+.fin-receipt { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.fin-file { cursor: pointer; }
+.rep { padding: 14px; }
+.rep .section-title { margin-top: 14px; }
+.rep .section-title:first-child { margin-top: 0; }
+.rep-line { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.rep-line.total { border-top: 1px solid var(--line-2); margin-top: 4px; padding-top: 8px; font-weight: 700; }
+.rep-line.net { margin-top: 14px; padding: 10px 12px; border-radius: var(--r); background: var(--surface-2); font: 700 16px/1.2 var(--body); }

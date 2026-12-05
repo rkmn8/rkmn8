@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { Api } from './api';
 import type { DirectoryEntry, Notice, Profile, Reaction, RosterRow } from './types';
 import type { AppConfig, Application, Prospect } from './apply/types';
+import type { BankLine, LedgerEntry } from './finance/types';
 import { shrinkImage } from './util';
 
 export function supabaseApi(url: string, key: string): Api {
@@ -286,6 +287,50 @@ export function supabaseApi(url: string, key: string): Api {
     },
     async saveAppSettings(config) {
       must(await sb.from('application_settings').update({ config, updated_at: new Date().toISOString(), updated_by: await uid() }).eq('id', 1));
+    },
+    async canManageFinances() {
+      return !!must(await sb.rpc('can_manage_finances'));
+    },
+    async listLedger() {
+      const rows = must(await sb.from('ledger_entries').select('*').order('entry_date', { ascending: false }).order('created_at', { ascending: false }).limit(5000));
+      return (rows as LedgerEntry[]).map((r) => ({ ...r, amount: Number(r.amount) }));
+    },
+    async saveLedger(e, receipt, receiptName) {
+      const { id, ...fields } = e;
+      let row = (id
+        ? must(await sb.from('ledger_entries').update(fields).eq('id', id).select('*').single())
+        : must(await sb.from('ledger_entries').insert(fields).select('*').single())) as LedgerEntry;
+      if (receipt) {
+        const name = (receiptName || (receipt instanceof File ? receipt.name : 'receipt')).replace(/[^\w .()-]+/g, '').replace(/\s+/g, '_') || 'receipt';
+        const path = `${row.id}/${Date.now()}-${name}`;
+        must(await sb.storage.from('receipts').upload(path, receipt, { contentType: receipt.type || 'application/octet-stream' }));
+        if (row.receipt_path) await sb.storage.from('receipts').remove([row.receipt_path]);
+        row = must(await sb.from('ledger_entries').update({ receipt_path: path, receipt_name: receiptName || name }).eq('id', row.id).select('*').single()) as LedgerEntry;
+      }
+      return { ...row, amount: Number(row.amount) };
+    },
+    async deleteLedger(id) {
+      const row = must(await sb.from('ledger_entries').select('receipt_path').eq('id', id).single()) as { receipt_path: string | null };
+      if (row.receipt_path) await sb.storage.from('receipts').remove([row.receipt_path]);
+      must(await sb.from('ledger_entries').delete().eq('id', id));
+    },
+    async receiptUrl(path) {
+      return must(await sb.storage.from('receipts').createSignedUrl(path, 600)).signedUrl;
+    },
+    async listBankLines() {
+      const rows = must(await sb.from('bank_lines').select('id,posted_on,amount,description,fingerprint,entry_id').order('posted_on', { ascending: false }).limit(5000));
+      return (rows as BankLine[]).map((r) => ({ ...r, amount: Number(r.amount) }));
+    },
+    async addBankLines(lines) {
+      let added = 0;
+      for (let i = 0; i < lines.length; i += 500) {
+        const rows = must(await sb.from('bank_lines').upsert(lines.slice(i, i + 500), { onConflict: 'fingerprint', ignoreDuplicates: true }).select('id'));
+        added += (rows as unknown[]).length;
+      }
+      return added;
+    },
+    async matchBankLine(lineId, entryId) {
+      must(await sb.from('bank_lines').update({ entry_id: entryId }).eq('id', lineId));
     },
     async markInvited(rosterId) {
       must(await sb.from('roster').update({ invited_at: new Date().toISOString() }).eq('id', rosterId));

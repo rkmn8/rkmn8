@@ -4,9 +4,34 @@ import type { Api, Table } from './api';
 import type { ClubEvent, DirectoryEntry, Doc, DocAudience, Headline, Notice, Photo, Post, Profile, Reaction, RosterRow, Seat } from './types';
 import { blobToDataUrl, shrinkImage } from './util';
 import type { AppConfig, Prospect } from './apply/types';
+import type { BankLine, LedgerEntry } from './finance/types';
 import defaultConfig from './apply/defaults.json';
 
 let demoConfig = structuredClone(defaultConfig) as unknown as AppConfig;
+
+// Sample finances for the demo (this year).
+const yr = new Date().getFullYear();
+const L = (id: string, md: string, kind: 'income' | 'expense', category: string, amount: number, description: string, party = ''): LedgerEntry =>
+  ({ id, entry_date: `${yr}-${md}`, kind, category, amount, description, party, receipt_path: kind === 'expense' && id !== 'l7' ? '/sample/shirt.jpg' : null, receipt_name: kind === 'expense' && id !== 'l7' ? 'receipt.jpg' : null, created_by: 'u03', created_at: `${yr}-${md}T12:00:00Z` });
+const demoLedger: LedgerEntry[] = [
+  L('l1', '01-12', 'income', 'Member dues', 1650, 'January meeting dues (15)'),
+  L('l2', '02-03', 'expense', 'International dues', 540, 'Red Knights International per-capita', 'Red Knights International'),
+  L('l3', '03-20', 'expense', 'Patches', 412.5, 'Rockers and center patches', 'Sample Patch Co.'),
+  L('l4', '07-19', 'income', 'Ride registration', 3420, 'Annual ride registrations'),
+  L('l5', '07-19', 'income', 'Ride raffle', 1185, 'Raffle tickets'),
+  L('l6', '07-19', 'income', 'Ride 50/50', 640, 'Club half of the 50/50'),
+  L('l7', '07-10', 'expense', 'Ride giveaways', 865.4, 'T-shirts and koozies for riders', 'Sample Print Shop'),
+  L('l8', '08-02', 'income', 'Donations received', 250, 'Donation', 'Sample Auto Body'),
+  L('l9', '09-14', 'expense', 'Donations to individuals', 1000, 'Help for a member’s family after a house fire'),
+  L('l10', '10-05', 'expense', 'Branded apparel', 318.75, 'Chapter hoodies', 'Sample Apparel'),
+];
+const demoBank: BankLine[] = [
+  { id: 'k1', posted_on: `${yr}-02-04`, amount: -540, description: 'ACH RED KNIGHTS INTL', fingerprint: 'k1', entry_id: 'l2' },
+  { id: 'k2', posted_on: `${yr}-03-21`, amount: -412.5, description: 'SAMPLE PATCH CO', fingerprint: 'k2', entry_id: null },
+  { id: 'k3', posted_on: `${yr}-07-22`, amount: 3420, description: 'MOBILE DEPOSIT', fingerprint: 'k3', entry_id: null },
+  { id: 'k4', posted_on: `${yr}-10-06`, amount: -318.75, description: 'SAMPLE APPAREL', fingerprint: 'k4', entry_id: 'l10' },
+  { id: 'k5', posted_on: `${yr}-11-02`, amount: -24.99, description: 'POS PURCHASE HARDWARE STORE', fingerprint: 'k5', entry_id: null },
+];
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
 const demoProspects: Prospect[] = [
   { id: 'pr1', first_name: 'Jamie', last_name: 'Applicant', phone: '(612) 555-0150', email: 'jamie@example.com', token: '11111111-1111-4111-8111-111111111111',
@@ -320,6 +345,33 @@ export function demoApi(): Api {
     },
     async saveAppSettings(config) { demoConfig = config; },
     async markInvited(id) { db.roster.find((r) => r.id === id)!.invited_at = new Date().toISOString(); save(); },
+
+    // Finances: kept in memory for the demo (receipts as temporary object URLs).
+    async canManageFinances() { return true; },
+    async listLedger() { return [...demoLedger].sort((a, b) => b.entry_date.localeCompare(a.entry_date)); },
+    async saveLedger(e, receipt, receiptName) {
+      const { id, ...fields } = e;
+      let row = id ? demoLedger.find((x) => x.id === id)! : undefined;
+      if (!row) {
+        row = { ...fields, id: rid(), created_by: db.me, created_at: new Date().toISOString(), receipt_path: null, receipt_name: null } as LedgerEntry;
+        demoLedger.push(row);
+      } else Object.assign(row, fields);
+      if (receipt) { row.receipt_path = URL.createObjectURL(receipt); row.receipt_name = receiptName || (receipt instanceof File ? receipt.name : 'receipt'); }
+      return { ...row };
+    },
+    async deleteLedger(id) {
+      demoLedger.splice(demoLedger.findIndex((x) => x.id === id), 1);
+      demoBank.forEach((l) => { if (l.entry_id === id) l.entry_id = null; });
+    },
+    async receiptUrl(path) { return path; },
+    async listBankLines() { return demoBank.map((l) => ({ ...l })).sort((a, b) => b.posted_on.localeCompare(a.posted_on)); },
+    async addBankLines(lines) {
+      const have = new Set(demoBank.map((l) => l.fingerprint));
+      const fresh = lines.filter((l) => !have.has(l.fingerprint));
+      demoBank.push(...fresh.map((l) => ({ ...l, id: rid(), entry_id: null })));
+      return fresh.length;
+    },
+    async matchBankLine(lineId, entryId) { demoBank.find((l) => l.id === lineId)!.entry_id = entryId; },
   };
 }
 

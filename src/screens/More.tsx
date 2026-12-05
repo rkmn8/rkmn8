@@ -7,16 +7,21 @@ import { Directory, RosterManager } from './Roster';
 import { IphoneCard } from './IphoneCard';
 import type { Doc, DocAudience, Profile, Seat } from '../types';
 import { Applications, ApplicationSettings, InviteProspect } from '../apply/Officer';
+import { FinancesScreen } from '../finance/Finances';
 import { IBell, IChevron, IDoc, IInstall, IMail, IOut, IPhone, IShield, IStar, IText, IUser, IUsers } from '../icons';
 import { fmtDate, timeAgo } from '../util';
 
-type Page = 'officers' | 'directory' | 'info' | 'docs' | 'profile' | 'members' | 'roster' | 'applications' | 'app-settings' | 'invite' | null;
+type Page = 'officers' | 'directory' | 'info' | 'docs' | 'profile' | 'members' | 'roster' | 'applications' | 'app-settings' | 'invite' | 'finances' | null;
 
 export function MoreScreen({ page, go }: { page: Page; go(p: Page): void }) {
   const { isOfficer, members } = useClub();
   // Only people who verified their code (not abandoned sign-in attempts)
   const pendingCount = [...members.values()].filter((m) => m.status === 'pending' && m.joined_at).length;
   const [newApps, setNewApps] = useState(0);
+  const [finance, setFinance] = useState(false);
+  useEffect(() => {
+    if (isOfficer) api.canManageFinances().then(setFinance).catch(() => {});
+  }, [isOfficer]);
   useEffect(() => {
     if (isOfficer) api.listProspects().then((ps) => setNewApps(ps.filter((p) => p.status === 'submitted').length)).catch(() => {});
   }, [isOfficer]);
@@ -26,6 +31,7 @@ export function MoreScreen({ page, go }: { page: Page; go(p: Page): void }) {
   if (page === 'info') return <Documents audience="members" />;
   if (page === 'docs' && isOfficer) return <Documents audience="officers" />;
   if (page === 'applications' && isOfficer) return <Applications go={go as (p: string) => void} />;
+  if (page === 'finances' && finance) return <FinancesScreen />;
   if (page === 'invite') return <InviteProspect onDone={() => go(null)} />;
   if (page === 'app-settings' && isOfficer) return <ApplicationSettings />;
   if (page === 'profile') return <MyProfile />;
@@ -45,6 +51,11 @@ export function MoreScreen({ page, go }: { page: Page; go(p: Page): void }) {
         <>
           <h3 className="section-title">Officers only</h3>
           <div className="menu card">
+            {finance && (
+              <button onClick={() => go('finances')}>
+                <IDollar /> Finances <span className="chev"><IChevron /></span>
+              </button>
+            )}
             <button onClick={() => go('applications')}>
               <IStar /> Membership applications {newApps > 0 && <span className="pill">{newApps} new</span>}
               <span className="chev"><IChevron /></span>
@@ -398,3 +409,9 @@ function StatusHistory() {
     </>
   );
 }
+
+const IDollar = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden>
+    <rect x="2.5" y="6" width="19" height="12" rx="2" /><circle cx="12" cy="12" r="2.6" /><path d="M6 9.5v5M18 9.5v5" />
+  </svg>
+);

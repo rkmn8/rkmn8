@@ -1,5 +1,6 @@
 import type { ClubEvent, DirectoryEntry, Doc, DocAudience, Headline, Notice, Photo, Post, Profile, PushType, Reaction, ReactionKind, RosterRow, Seat } from './types';
 import type { AppConfig, Application, Prospect } from './apply/types';
+import type { BankLine, LedgerEntry, NewBankLine } from './finance/types';
 import { supabaseApi } from './api-supabase';
 import { demoApi } from './api-demo';
 
@@ -81,6 +82,17 @@ export interface Api {
   /** Any member: create a prospect and get back only their link token and the invite text wording. */
   inviteProspect(p: { first_name: string; last_name: string; phone: string; email: string | null }): Promise<{ token: string; invite_sms: string | null }>;
   saveAppSettings(config: AppConfig): Promise<void>;
+  // finances (President, Treasurer, Quartermaster)
+  canManageFinances(): Promise<boolean>;
+  listLedger(): Promise<LedgerEntry[]>;
+  /** Saves an entry; a new receipt file replaces the old one. */
+  saveLedger(e: Omit<LedgerEntry, 'id' | 'created_by' | 'created_at' | 'receipt_path' | 'receipt_name'> & { id?: string }, receipt?: File | Blob | null, receiptName?: string): Promise<LedgerEntry>;
+  deleteLedger(id: string): Promise<void>;
+  receiptUrl(path: string): Promise<string>;
+  listBankLines(): Promise<BankLine[]>;
+  /** Adds bank lines, skipping ones already imported; returns how many were new. */
+  addBankLines(lines: NewBankLine[]): Promise<number>;
+  matchBankLine(lineId: string, entryId: string | null): Promise<void>;
 }
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
