@@ -83,7 +83,6 @@ function seed(): DB {
       { id: 's6', title: 'Quartermaster', sort_order: 6, profile_id: null },
       { id: 's7', title: 'Road Captain', sort_order: 7, profile_id: 'u04' },
       { id: 's8', title: 'Road Captain', sort_order: 8, profile_id: null },
-      { id: 's9', title: 'Sergeant at Arms', sort_order: 9, profile_id: null },
     ],
     roster: [
       ['Sample', 'Officer', 'President', 'u01'], ['Pat', 'Example', 'Vice-President', 'u02'],

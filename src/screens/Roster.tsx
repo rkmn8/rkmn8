@@ -9,7 +9,7 @@ import { InviteTemplates } from './InviteTemplates';
 import { APP_URL } from '../config';
 export { APP_URL };
 export const INVITE_TEXT = `You're invited to the MN Red Knights Chapter 8 app. Sign in with your email at ${APP_URL}`;
-export const OFFICES = ['President', 'Vice-President', 'Secretary', 'Treasurer', 'Quartermaster', 'Road Captain', 'Sergeant at Arms'];
+export const OFFICES = ['President', 'Vice-President', 'Secretary', 'Treasurer', 'Quartermaster', 'Road Captain'];
 const CATEGORIES = ['Active', 'Charter', 'Social', 'Compassionate Honorary Member'];
 
 const digits = (p: string | null | undefined) => (p ?? '').replace(/[^\d+]/g, '');
@@ -170,6 +170,11 @@ function RosterEditor({ initial, roster, linkedIds, onClose, onSaved }: {
   const { busy, run } = useAction();
   const [f, setF] = useState<Partial<RosterRow>>({ ...initial });
   const [emailFailed, setEmailFailed] = useState(false);
+  // Offices come from More → Officer seats, so a seat added there can be given to someone here.
+  const [offices, setOffices] = useState<string[]>(OFFICES);
+  useEffect(() => {
+    api.listSeats().then((seats) => { if (seats.length) setOffices([...new Set(seats.map((x) => x.title))]); }).catch(() => {});
+  }, []);
   const isNew = !initial.id;
   const set = (k: keyof RosterRow, v: string | boolean | null) => setF({ ...f, [k]: v === '' ? null : v });
   const linked = initial.profile_id ? members.get(initial.profile_id) : undefined;
@@ -296,8 +301,8 @@ function RosterEditor({ initial, roster, linkedIds, onClose, onSaved }: {
           <label>Office
             <select value={f.office ?? ''} onChange={(e) => set('office', e.target.value)}>
               <option value="">— None —</option>
-              {OFFICES.map((o) => <option key={o}>{o}</option>)}
-              {f.office && !OFFICES.includes(f.office) && <option>{f.office}</option>}
+              {offices.map((o) => <option key={o}>{o}</option>)}
+              {f.office && !offices.includes(f.office) && <option>{f.office}</option>}
             </select>
           </label>
           <label>Category
