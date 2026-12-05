@@ -1,7 +1,7 @@
 // Demo mode: runs entirely on this device with sample data so the club can try the app
 // before the real accounts are connected. Nothing here is shared with anyone.
 import type { Api, Table } from './api';
-import type { ClubEvent, DirectoryEntry, Doc, DocAudience, Headline, Photo, Post, Profile, Reaction, RosterRow, Seat } from './types';
+import type { ClubEvent, DirectoryEntry, Doc, DocAudience, Headline, Notice, Photo, Post, Profile, Reaction, RosterRow, Seat } from './types';
 import { blobToDataUrl, shrinkImage } from './util';
 import type { AppConfig, Prospect } from './apply/types';
 import defaultConfig from './apply/defaults.json';
@@ -25,6 +25,7 @@ interface DB {
   headlines: Headline[];
   posts: Post[];
   reactions: Reaction[];
+  notices: Notice[];
   photos: Photo[];
   docs: Doc[];
   roster: RosterRow[];
@@ -137,6 +138,11 @@ function seed(): DB {
       { id: 'p3', body: 'Count me in. Meet at the hall at 9?', parent_id: 'p1', created_by: 'u04', created_at: ago(3), mentions: [] },
       { id: 'p4', body: 'Great turnout at the meeting last night. Thanks all!', parent_id: null, created_by: 'u02', created_at: ago(30), mentions: [] },
     ],
+    notices: [
+      { id: 'n1', title: 'Pat tagged you in Chat', body: 'Thanks @Sample Officer for organizing!', url: '/#feed', created_at: ago(1), read_at: null },
+      { id: 'n2', title: 'Ride is ON for Saturday', body: 'Sample dispatch: KSU at 9:00 from the hall.', url: '/#headlines', created_at: ago(6), read_at: null },
+      { id: 'n3', title: 'Smoke in Chat', body: 'Anyone riding up for the Chapter 5 kickoff this spring?', url: '/#feed', created_at: ago(30), read_at: ago(29) },
+    ],
     reactions: [
       { post_id: 'p1', user_id: 'u02', kind: 'ride' }, { post_id: 'p1', user_id: 'u04', kind: 'ride' }, { post_id: 'p4', user_id: 'u05', kind: 'fire' },
     ],
@@ -157,6 +163,7 @@ export function demoApi(): Api {
     db = seed();
   }
   db.reactions ??= [];
+  db.notices ??= [];
   db.posts.forEach((p) => { p.mentions ??= []; });
   const listeners = new Map<Table, Set<() => void>>();
   const authListeners = new Set<() => void>();
@@ -227,6 +234,12 @@ export function demoApi(): Api {
       return id;
     },
     async listReactions() { return [...db.reactions]; },
+    async listNotices() { return [...db.notices].sort((a, b) => b.created_at.localeCompare(a.created_at)); },
+    async markNoticesRead(ids) {
+      const now = new Date().toISOString();
+      db.notices.forEach((n) => { if (ids.includes(n.id) && !n.read_at) n.read_at = now; });
+      save('notifications');
+    },
     async setReaction(post_id, kind) {
       db.reactions = db.reactions.filter((r) => !(r.post_id === post_id && r.user_id === db.me));
       if (kind) db.reactions.push({ post_id, user_id: db.me, kind });

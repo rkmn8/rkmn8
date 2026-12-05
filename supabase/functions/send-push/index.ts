@@ -6,6 +6,7 @@
 //   { type: "chat",     id }  the post's author    -> active members who haven't muted chat;
 //                                                  members tagged in it get "… tagged you" instead (even if muted)
 //   { type: "signup" }        the pending member   -> all officers (once per person)
+// Every alert is also saved to public.notifications (one row per recipient) for the in-app list.
 // Direct send (officers only):
 //   { target: "members" | "officers" | "member", member_id?, title, body, url? }
 import webpush from "npm:web-push@3.6.7";
@@ -90,6 +91,8 @@ Deno.serve(async (req) => {
   const dead: string[] = [];
   async function deliver(ids: string[], payload: string) {
     if (!ids.length) return;
+    const p = JSON.parse(payload) as { title: string; body: string; url: string };
+    await admin.from("notifications").insert(ids.map((user_id) => ({ user_id, title: p.title, body: p.body, url: p.url })));
     const { data: subs } = await admin.from("push_subscriptions").select("endpoint,p256dh,auth").in("user_id", ids);
     await Promise.all((subs ?? []).map(async (s) => {
       try {
@@ -118,5 +121,7 @@ Deno.serve(async (req) => {
   const ids = (people ?? []).map((p) => p.id).filter((id) => id !== exclude && !tagged.includes(id));
   await deliver(ids, JSON.stringify({ title, body: text, url, tag }));
   if (dead.length) await admin.from("push_subscriptions").delete().in("endpoint", dead);
+  // Keep the in-app list to the last 60 days.
+  await admin.from("notifications").delete().lt("created_at", new Date(Date.now() - 60 * 86400_000).toISOString());
   return json({ sent, removed: dead.length });
 });

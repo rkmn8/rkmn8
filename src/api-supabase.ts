@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Api } from './api';
-import type { DirectoryEntry, Profile, Reaction, RosterRow } from './types';
+import type { DirectoryEntry, Notice, Profile, Reaction, RosterRow } from './types';
 import type { AppConfig, Application, Prospect } from './apply/types';
 import { shrinkImage } from './util';
 
@@ -139,6 +139,13 @@ export function supabaseApi(url: string, key: string): Api {
     async createPost(body, parentId, mentions = []) {
       const row = must(await sb.from('posts').insert({ body, parent_id: parentId, mentions, created_by: await uid() }).select('id').single());
       return row.id as string;
+    },
+    async listNotices() {
+      return must(await sb.from('notifications').select('id,title,body,url,created_at,read_at').eq('user_id', await uid())
+        .order('created_at', { ascending: false }).limit(100)) as Notice[];
+    },
+    async markNoticesRead(ids) {
+      if (ids.length) must(await sb.from('notifications').update({ read_at: new Date().toISOString() }).in('id', ids));
     },
     async listReactions() {
       return must(await sb.from('post_reactions').select('post_id,user_id,kind').limit(5000)) as Reaction[];

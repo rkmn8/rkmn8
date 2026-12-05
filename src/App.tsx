@@ -1,3 +1,4 @@
+import { Beacon } from './screens/Notices';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { api } from './api';
@@ -63,18 +64,6 @@ export function App() {
     return api.onAuthChange(boot);
   }, [boot]);
 
-  // Opening the app clears the red badge on the home-screen icon (the service worker counts pushes).
-  useEffect(() => {
-    const clear = () => {
-      if (document.visibilityState !== 'visible') return;
-      navigator.clearAppBadge?.().catch(() => {});
-      if ('caches' in window) caches.delete('rkmn8-badge').catch(() => {});
-    };
-    clear();
-    document.addEventListener('visibilitychange', clear);
-    return () => document.removeEventListener('visibilitychange', clear);
-  }, []);
-
   // Phones keep the app open for days: refresh the member list whenever it comes back to the foreground.
   useEffect(() => {
     const onShow = () => { if (document.visibilityState === 'visible' && me?.status === 'active') reloadMembers(); };
@@ -123,6 +112,7 @@ export function App() {
               <h1>{subTitle ?? t.title}</h1>
             </div>
             {api.demo && <span className="demo-tag">Demo</span>}
+            <Beacon path={`#${route.tab}${route.sub ? `/${route.sub}` : ''}`} />
             {/* Screens put their main officer action here (New dispatch / Event / Member) */}
             <div id="topbar-action" className="topbar-action" />
             <div className="stripe" aria-hidden />

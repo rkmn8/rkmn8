@@ -91,6 +91,16 @@ export interface Post {
   mentions: string[];
 }
 
+/** One entry in the in-app notifications list (a copy of an alert that was sent). */
+export interface Notice {
+  id: string;
+  title: string;
+  body: string;
+  url: string;
+  created_at: string;
+  read_at: string | null;
+}
+
 export type ReactionKind = 'like' | 'care' | 'sad' | 'laugh' | 'fire' | 'ride';
 export interface Reaction {
   post_id: string;
