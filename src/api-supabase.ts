@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Api } from './api';
-import type { DirectoryEntry, Profile, RosterRow } from './types';
+import type { DirectoryEntry, Profile, Reaction, RosterRow } from './types';
 import type { AppConfig, Application, Prospect } from './apply/types';
 import { shrinkImage } from './util';
 
@@ -136,9 +136,17 @@ export function supabaseApi(url: string, key: string): Api {
     async listPosts() {
       return must(await sb.from('posts').select('*').order('created_at', { ascending: false }).limit(500));
     },
-    async createPost(body, parentId) {
-      const row = must(await sb.from('posts').insert({ body, parent_id: parentId, created_by: await uid() }).select('id').single());
+    async createPost(body, parentId, mentions = []) {
+      const row = must(await sb.from('posts').insert({ body, parent_id: parentId, mentions, created_by: await uid() }).select('id').single());
       return row.id as string;
+    },
+    async listReactions() {
+      return must(await sb.from('post_reactions').select('post_id,user_id,kind').limit(5000)) as Reaction[];
+    },
+    async setReaction(postId, kind) {
+      const me = await uid();
+      if (kind) must(await sb.from('post_reactions').upsert({ post_id: postId, user_id: me, kind }, { onConflict: 'post_id,user_id' }));
+      else must(await sb.from('post_reactions').delete().eq('post_id', postId).eq('user_id', me));
     },
     async deletePost(id) {
       must(await sb.from('posts').delete().eq('id', id));

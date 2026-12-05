@@ -304,6 +304,37 @@ input[type='file'] { padding: 9px; min-height: 0; }
 .reply-form { display: flex; gap: 8px; margin-top: 10px; }
 .reply-form input { min-height: 40px; }
 
+/* Chat: tagging */
+.mention { color: var(--gold-hi); font-weight: 600; }
+.mention-box { position: relative; flex: 1; min-width: 0; }
+.mention-box textarea, .mention-box input { width: 100%; }
+.mention-list { position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px; z-index: 20; background: var(--surface-2);
+  border: 1px solid var(--line-2); border-radius: var(--r); box-shadow: 0 10px 30px rgba(0,0,0,.5); overflow: hidden; }
+.mention-list button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; text-align: left; color: var(--text); font-size: 14px; }
+.mention-list button + button { border-top: 1px solid var(--line); }
+.mention-list button:active, .mention-list button:hover { background: rgba(224,176,64,.1); }
+
+/* Chat: reactions */
+.emo { font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; font-style: normal; line-height: 1; }
+.post-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.post-actions .reaction-sum { margin-left: auto; }
+.reply .post-actions { gap: 12px; padding-left: 4px; }
+.reply .post-actions .link { font-size: 12px; padding: 4px 0; }
+.react-btn.on { color: var(--gold-hi); }
+.reaction-sum { display: inline-flex; align-items: center; gap: 2px; padding: 3px 9px 3px 6px; border-radius: 999px;
+  background: var(--surface-2); border: 1px solid var(--line-2); color: var(--muted); font-size: 12px; font-weight: 600; }
+.reaction-sum .emo { font-size: 14px; }
+.reaction-picker { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 6px 0 4px; padding: 6px;
+  background: var(--surface-2); border: 1px solid var(--line-2); border-radius: 12px; animation: react-pop .14s ease-out; }
+.reaction-picker button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border-radius: 8px;
+  color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+.reaction-picker .emo { font-size: 26px; transition: transform .12s; }
+.reaction-picker button:active .emo { transform: scale(1.25); }
+.reaction-picker button.on { background: rgba(208,26,16,.18); color: var(--text); box-shadow: inset 0 0 0 1px var(--red); }
+@keyframes react-pop { from { opacity: 0; transform: translateY(-4px) scale(.97); } to { opacity: 1; transform: none; } }
+.who-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.who-group + .who-group { margin-top: 10px; }
+
 .avatar {
   flex: none; display: inline-grid; place-items: center; border-radius: 50%; object-fit: cover;
   background: linear-gradient(145deg, var(--red-deep), #2a0b09); color: var(--gold-hi);

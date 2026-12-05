@@ -1,7 +1,7 @@
 // Demo mode: runs entirely on this device with sample data so the club can try the app
 // before the real accounts are connected. Nothing here is shared with anyone.
 import type { Api, Table } from './api';
-import type { ClubEvent, DirectoryEntry, Doc, DocAudience, Headline, Photo, Post, Profile, RosterRow, Seat } from './types';
+import type { ClubEvent, DirectoryEntry, Doc, DocAudience, Headline, Photo, Post, Profile, Reaction, RosterRow, Seat } from './types';
 import { blobToDataUrl, shrinkImage } from './util';
 import type { AppConfig, Prospect } from './apply/types';
 import defaultConfig from './apply/defaults.json';
@@ -24,6 +24,7 @@ interface DB {
   events: ClubEvent[];
   headlines: Headline[];
   posts: Post[];
+  reactions: Reaction[];
   photos: Photo[];
   docs: Doc[];
   roster: RosterRow[];
@@ -131,10 +132,13 @@ function seed(): DB {
       },
     ],
     posts: [
-      { id: 'p1', body: 'Anyone riding up for the Chapter 5 kickoff this spring?', parent_id: null, created_by: 'u05', created_at: ago(5) },
-      { id: 'p2', body: 'I’m in, weather permitting.', parent_id: 'p1', created_by: 'u06', created_at: ago(4) },
-      { id: 'p3', body: 'Count me in. Meet at the hall at 9?', parent_id: 'p1', created_by: 'u04', created_at: ago(3) },
-      { id: 'p4', body: 'Great turnout at the meeting last night. Thanks all!', parent_id: null, created_by: 'u02', created_at: ago(30) },
+      { id: 'p1', body: 'Anyone riding up for the Chapter 5 kickoff this spring?', parent_id: null, created_by: 'u05', created_at: ago(5), mentions: [] },
+      { id: 'p2', body: 'I’m in, weather permitting.', parent_id: 'p1', created_by: 'u06', created_at: ago(4), mentions: [] },
+      { id: 'p3', body: 'Count me in. Meet at the hall at 9?', parent_id: 'p1', created_by: 'u04', created_at: ago(3), mentions: [] },
+      { id: 'p4', body: 'Great turnout at the meeting last night. Thanks all!', parent_id: null, created_by: 'u02', created_at: ago(30), mentions: [] },
+    ],
+    reactions: [
+      { post_id: 'p1', user_id: 'u02', kind: 'ride' }, { post_id: 'p1', user_id: 'u04', kind: 'ride' }, { post_id: 'p4', user_id: 'u05', kind: 'fire' },
     ],
     photos: [
       { id: 'ph1', url: '/sample/shirt.jpg', caption: 'New club shirts', status: 'approved', uploaded_by: 'u02', created_at: ago(20) },
@@ -152,6 +156,8 @@ export function demoApi(): Api {
   } catch {
     db = seed();
   }
+  db.reactions ??= [];
+  db.posts.forEach((p) => { p.mentions ??= []; });
   const listeners = new Map<Table, Set<() => void>>();
   const authListeners = new Set<() => void>();
   const save = (table?: Table) => {
@@ -214,11 +220,17 @@ export function demoApi(): Api {
     },
     async deleteHeadline(id) { db.headlines = db.headlines.filter((h) => h.id !== id); save('headlines'); },
     async listPosts() { return [...db.posts].sort((a, b) => b.created_at.localeCompare(a.created_at)); },
-    async createPost(body, parent_id) {
+    async createPost(body, parent_id, mentions = []) {
       const id = rid();
-      db.posts.push({ id, body, parent_id, created_by: db.me, created_at: new Date().toISOString() });
+      db.posts.push({ id, body, parent_id, mentions, created_by: db.me, created_at: new Date().toISOString() });
       save('posts');
       return id;
+    },
+    async listReactions() { return [...db.reactions]; },
+    async setReaction(post_id, kind) {
+      db.reactions = db.reactions.filter((r) => !(r.post_id === post_id && r.user_id === db.me));
+      if (kind) db.reactions.push({ post_id, user_id: db.me, kind });
+      save('post_reactions');
     },
     async deletePost(id) { db.posts = db.posts.filter((p) => p.id !== id && p.parent_id !== id); save('posts'); },
     subscribe(table, cb) {

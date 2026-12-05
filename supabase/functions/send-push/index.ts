@@ -3,7 +3,8 @@
 // Alerts the app fires (server builds the text and picks who gets it):
 //   { type: "headline", id }  officers only        -> all active members
 //   { type: "event",    id }  officers only        -> all active members
-//   { type: "chat",     id }  the post's author    -> active members who haven't muted chat
+//   { type: "chat",     id }  the post's author    -> active members who haven't muted chat;
+//                                                  members tagged in it get "… tagged you" instead (even if muted)
 //   { type: "signup" }        the pending member   -> all officers (once per person)
 // Direct send (officers only):
 //   { target: "members" | "officers" | "member", member_id?, title, body, url? }
@@ -41,6 +42,7 @@ Deno.serve(async (req) => {
   let memberId: string | null = null;
   let exclude: string | null = me.id;   // don't buzz the sender
   let respectChatMute = false;
+  let tagged: string[] = [];          // chat: members tagged in the post
 
   if (body.type === "headline") {
     if (!isOfficer) return json({ error: "Officers only" }, 403);
@@ -59,11 +61,12 @@ Deno.serve(async (req) => {
     text = [when, data.location_name].filter(Boolean).join(" · ");
     url = `/#calendar/${body.id}`; tag = `event-${body.id}`;
   } else if (body.type === "chat") {
-    const { data } = await admin.from("posts").select("body,parent_id,created_by").eq("id", body.id).single();
+    const { data } = await admin.from("posts").select("body,parent_id,created_by,mentions").eq("id", body.id).single();
     if (!data) return json({ error: "Not found" }, 404);
     if (data.created_by !== me.id || me.status !== "active") return json({ error: "Not your post" }, 403);
     title = data.parent_id ? `${who(me)} replied in Chat` : `${who(me)} in Chat`;
     text = clip(data.body, 160); url = "/#feed"; tag = "chat"; respectChatMute = true;
+    tagged = ((data.mentions ?? []) as string[]).filter((id) => id !== me.id);
   } else if (body.type === "signup") {
     if (me.status !== "pending") return json({ error: "Only for pending sign-ups" }, 403);
     if (me.signup_alert_sent_at) return json({ sent: 0, note: "already alerted" });
@@ -82,29 +85,38 @@ Deno.serve(async (req) => {
     exclude = null;
   } else return json({ error: "Unknown request" }, 400);
 
+  webpush.setVapidDetails("mailto:mn8@redknightsmc.com", VAPID_PUBLIC_KEY, privateKey);
+  let sent = 0;
+  const dead: string[] = [];
+  async function deliver(ids: string[], payload: string) {
+    if (!ids.length) return;
+    const { data: subs } = await admin.from("push_subscriptions").select("endpoint,p256dh,auth").in("user_id", ids);
+    await Promise.all((subs ?? []).map(async (s) => {
+      try {
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 86400 });
+        sent++;
+      } catch (e) {
+        const code = (e as { statusCode?: number }).statusCode;
+        if (code === 404 || code === 410) dead.push(s.endpoint);   // expired / unsubscribed device
+      }
+    }));
+  }
+
+  // Tagged members: their own alert, sent even if they've muted chat.
+  if (tagged.length) {
+    const { data: active } = await admin.from("profiles").select("id").eq("status", "active").in("id", tagged);
+    tagged = (active ?? []).map((p) => p.id);
+    await deliver(tagged, JSON.stringify({ title: `${who(me)} tagged you in Chat`, body: text, url, tag: `tag-${body.id}` }));
+  }
+
   // Who receives it
   let q = admin.from("profiles").select("id").eq("status", "active");
   if (audience === "officers") q = q.eq("role", "officer");
   if (audience === "member") q = q.eq("id", memberId!);
   if (respectChatMute) q = q.eq("mute_chat", false);
   const { data: people } = await q;
-  const ids = (people ?? []).map((p) => p.id).filter((id) => id !== exclude);
-  if (!ids.length) return json({ sent: 0 });
-
-  const { data: subs } = await admin.from("push_subscriptions").select("endpoint,p256dh,auth").in("user_id", ids);
-  webpush.setVapidDetails("mailto:mn8@redknightsmc.com", VAPID_PUBLIC_KEY, privateKey);
-  const payload = JSON.stringify({ title, body: text, url, tag });
-  let sent = 0;
-  const dead: string[] = [];
-  await Promise.all((subs ?? []).map(async (s) => {
-    try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 86400 });
-      sent++;
-    } catch (e) {
-      const code = (e as { statusCode?: number }).statusCode;
-      if (code === 404 || code === 410) dead.push(s.endpoint);   // expired / unsubscribed device
-    }
-  }));
+  const ids = (people ?? []).map((p) => p.id).filter((id) => id !== exclude && !tagged.includes(id));
+  await deliver(ids, JSON.stringify({ title, body: text, url, tag }));
   if (dead.length) await admin.from("push_subscriptions").delete().in("endpoint", dead);
   return json({ sent, removed: dead.length });
 });

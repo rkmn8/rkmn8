@@ -1,9 +1,9 @@
-import type { ClubEvent, DirectoryEntry, Doc, DocAudience, Headline, Photo, Post, Profile, PushType, RosterRow, Seat } from './types';
+import type { ClubEvent, DirectoryEntry, Doc, DocAudience, Headline, Photo, Post, Profile, PushType, Reaction, ReactionKind, RosterRow, Seat } from './types';
 import type { AppConfig, Application, Prospect } from './apply/types';
 import { supabaseApi } from './api-supabase';
 import { demoApi } from './api-demo';
 
-export type Table = 'posts' | 'headlines' | 'events';
+export type Table = 'posts' | 'headlines' | 'events' | 'post_reactions';
 
 export interface Api {
   demo: boolean;
@@ -35,7 +35,10 @@ export interface Api {
   createHeadline(title: string, body: string): Promise<string>;
   deleteHeadline(id: string): Promise<void>;
   listPosts(): Promise<Post[]>;
-  createPost(body: string, parentId: string | null): Promise<string>;
+  createPost(body: string, parentId: string | null, mentions?: string[]): Promise<string>;
+  listReactions(): Promise<Reaction[]>;
+  /** Sets my reaction on a post (replacing any other), or removes it with null. */
+  setReaction(postId: string, kind: ReactionKind | null): Promise<void>;
   deletePost(id: string): Promise<void>;
   subscribe(table: Table, cb: () => void): () => void;
   // photos

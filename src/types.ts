@@ -87,6 +87,15 @@ export interface Post {
   parent_id: string | null;
   created_by: string;
   created_at: string;
+  /** Members tagged with @Name in the text. */
+  mentions: string[];
+}
+
+export type ReactionKind = 'like' | 'care' | 'sad' | 'laugh' | 'fire' | 'ride';
+export interface Reaction {
+  post_id: string;
+  user_id: string;
+  kind: ReactionKind;
 }
 
 export interface Photo {
