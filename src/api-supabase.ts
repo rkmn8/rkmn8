@@ -332,6 +332,14 @@ export function supabaseApi(url: string, key: string): Api {
     async matchBankLine(lineId, entryId) {
       must(await sb.from('bank_lines').update({ entry_id: entryId }).eq('id', lineId));
     },
+    async listOpeningBalances() {
+      const rows = must(await sb.from('finance_years').select('year,opening_balance')) as { year: number; opening_balance: number }[];
+      return Object.fromEntries(rows.map((r) => [r.year, Number(r.opening_balance)]));
+    },
+    async setOpeningBalance(year, amount) {
+      if (amount === null) must(await sb.from('finance_years').delete().eq('year', year));
+      else must(await sb.from('finance_years').upsert({ year, opening_balance: amount, updated_by: await uid(), updated_at: new Date().toISOString() }));
+    },
     async markInvited(rosterId) {
       must(await sb.from('roster').update({ invited_at: new Date().toISOString() }).eq('id', rosterId));
     },

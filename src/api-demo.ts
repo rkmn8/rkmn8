@@ -25,6 +25,7 @@ const demoLedger: LedgerEntry[] = [
   L('l9', '09-14', 'expense', 'Donations to individuals', 1000, 'Help for a member’s family after a house fire'),
   L('l10', '10-05', 'expense', 'Branded apparel', 318.75, 'Chapter hoodies', 'Sample Apparel'),
 ];
+const demoOpening: Record<number, number> = { [yr]: 4210.37 };
 const demoBank: BankLine[] = [
   { id: 'k1', posted_on: `${yr}-02-04`, amount: -540, description: 'ACH RED KNIGHTS INTL', fingerprint: 'k1', entry_id: 'l2' },
   { id: 'k2', posted_on: `${yr}-03-21`, amount: -412.5, description: 'SAMPLE PATCH CO', fingerprint: 'k2', entry_id: null },
@@ -371,6 +372,8 @@ export function demoApi(): Api {
       demoBank.push(...fresh.map((l) => ({ ...l, id: rid(), entry_id: null })));
       return fresh.length;
     },
+    async listOpeningBalances() { return { ...demoOpening }; },
+    async setOpeningBalance(year, amount) { if (amount === null) delete demoOpening[year]; else demoOpening[year] = amount; },
     async matchBankLine(lineId, entryId) { demoBank.find((l) => l.id === lineId)!.entry_id = entryId; },
   };
 }

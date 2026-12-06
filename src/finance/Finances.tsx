@@ -17,9 +17,11 @@ export function FinancesScreen() {
   const [year, setYear] = useState(new Date().getFullYear());
   const [tab, setTab] = useState<Tab>('activity');
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [opening, setOpening] = useState<Record<number, number>>({});
+  const [editingStart, setEditingStart] = useState(false);
   const load = useCallback(async () => {
-    const [e, l] = await Promise.all([api.listLedger(), api.listBankLines()]);
-    setEntries(e); setLines(l);
+    const [e, l, o] = await Promise.all([api.listLedger(), api.listBankLines(), api.listOpeningBalances()]);
+    setEntries(e); setLines(l); setOpening(o);
     return { e, l };
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -43,6 +45,8 @@ export function FinancesScreen() {
   const inc = yearEntries.filter((e) => e.kind === 'income').reduce((s, e) => s + e.amount, 0);
   const out = yearEntries.filter((e) => e.kind === 'expense').reduce((s, e) => s + e.amount, 0);
   const unlogged = yearLines.filter((l) => !l.entry_id).length;
+  const start = startingBalance(year, opening, entries ?? []);
+  const isThisYear = year === new Date().getFullYear();
 
   return (
     <div className="screen">
@@ -50,6 +54,23 @@ export function FinancesScreen() {
         <select value={year} onChange={(e) => setYear(+e.target.value)} aria-label="Year">
           {years.map((y) => <option key={y}>{y}</option>)}
         </select>
+      </div>
+      <div className="card fin-cash">
+        {start ? (
+          <>
+            <span className="eyebrow">{isThisYear ? 'Cash on hand' : `Ending balance · Dec 31, ${year}`}</span>
+            <b className={start.amount + inc - out < 0 ? 'neg' : ''}>{money(start.amount + inc - out)}</b>
+            <button className="link" onClick={() => setEditingStart(true)}>
+              Started {year} with {money(start.amount)}{start.carried ? ` (carried over from ${year - 1})` : ''} · Edit
+            </button>
+          </>
+        ) : (
+          <>
+            <span className="eyebrow">Cash on hand</span>
+            <button className="btn ghost small" onClick={() => setEditingStart(true)}>Add your {year} starting balance</button>
+            <span className="muted small">The bank balance on January 1, {year}. Then cash on hand = starting balance + money in − money out.</span>
+          </>
+        )}
       </div>
       <div className="stats fin-stats">
         <div><b className="pos">{money(inc)}</b><span>Money in</span></div>
@@ -73,7 +94,12 @@ export function FinancesScreen() {
               kind: l.amount > 0 ? 'income' : 'expense', bankLineId: l.id,
               prefill: { entry_date: l.posted_on, amount: Math.abs(l.amount), party: l.description },
             })} />
-        : <Report year={year} entries={yearEntries} lines={yearLines} />}
+        : <Report year={year} entries={yearEntries} lines={yearLines} start={start?.amount ?? null} />}
+
+      {editingStart && (
+        <StartingBalance year={year} current={opening[year]} carried={startingBalance(year, { ...opening, [year]: undefined as unknown as number }, entries ?? [])?.amount}
+          onClose={() => setEditingStart(false)} onSaved={async () => { setEditingStart(false); await load(); }} />
+      )}
 
       {draft && (
         <EntryForm draft={draft} entry={entries?.find((e) => e.id === draft.id)} bankLine={lines.find((l) => l.entry_id === draft.id)}
@@ -86,6 +112,57 @@ export function FinancesScreen() {
           onDeleted={async () => { setDraft(null); await load(); }} />
       )}
     </div>
+  );
+}
+
+// ───────── Starting balance ─────────
+/**
+ * A year's January 1 balance: the one entered for that year, or else the previous year's ending balance
+ * (its start + money in − money out), going back to the last year that has one entered.
+ */
+export function startingBalance(year: number, opening: Record<number, number>, entries: LedgerEntry[]): { amount: number; carried: boolean } | null {
+  if (opening[year] != null) return { amount: opening[year], carried: false };
+  const earlier = Object.keys(opening).map(Number).filter((y) => y < year && opening[y] != null);
+  if (!earlier.length) return null;
+  let y = Math.max(...earlier), amount = opening[y];
+  for (; y < year; y++) {
+    for (const e of entries) if (e.entry_date.startsWith(String(y))) amount += e.kind === 'income' ? e.amount : -e.amount;
+  }
+  return { amount: Math.round(amount * 100) / 100, carried: true };
+}
+
+function StartingBalance({ year, current, carried, onClose, onSaved }: {
+  year: number; current?: number; carried?: number; onClose(): void; onSaved(): void;
+}) {
+  const { busy, run } = useAction();
+  const [v, setV] = useState(current != null ? String(current) : '');
+  return (
+    <Sheet title={`${year} starting balance`} onClose={onClose}>
+      <form className="form" onSubmit={(e) => {
+        e.preventDefault();
+        run(async () => {
+          const n = Number(v.replace(/[$,\s]/g, ''));
+          if (v.trim() === '' || !isFinite(n)) throw new Error('Enter the balance');
+          await api.setOpeningBalance(year, Math.round(n * 100) / 100);
+          onSaved();
+        }, 'Starting balance saved');
+      }}>
+        <label>Balance on January 1, {year}
+          <input inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} placeholder="0.00" autoFocus />
+        </label>
+        <p className="muted small" style={{ margin: 0 }}>
+          Use the bank account’s balance at the start of the year (the ending balance on the December {year - 1} statement).
+          {carried != null && <> Without one, {year} carries over {money(carried)} from {year - 1}.</>}
+        </p>
+        <button className="btn" disabled={busy}>Save</button>
+        {current != null && carried != null && (
+          <button type="button" className="btn ghost small" disabled={busy}
+            onClick={() => run(async () => { await api.setOpeningBalance(year, null); onSaved(); }, `Using ${money(carried)} from ${year - 1}`)}>
+            Use {year - 1}’s ending balance instead
+          </button>
+        )}
+      </form>
+    </Sheet>
   );
 }
 
@@ -320,9 +397,11 @@ export interface ReportData {
   rideOut: number;
   missingReceipts: number;
   unlogged: number;
+  /** January 1 balance, if known. */
+  start: number | null;
 }
 
-export function buildReport(year: number, entries: LedgerEntry[], lines: BankLine[]): ReportData {
+export function buildReport(year: number, entries: LedgerEntry[], lines: BankLine[], start: number | null = null): ReportData {
   const sum = (kind: EntryKind, cats: string[]) => {
     const extra = [...new Set(entries.filter((e) => e.kind === kind && !cats.includes(e.category)).map((e) => e.category))];
     return [...cats, ...extra].map((c) => [c, entries.filter((e) => e.kind === kind && e.category === c).reduce((s, e) => s + e.amount, 0)] as [string, number]);
@@ -335,12 +414,13 @@ export function buildReport(year: number, entries: LedgerEntry[], lines: BankLin
     rideIn: pick(income, RIDE_INCOME), rideOut: pick(expense, RIDE_EXPENSE),
     missingReceipts: entries.filter((e) => e.kind === 'expense' && !e.receipt_path).length,
     unlogged: lines.filter((l) => !l.entry_id).length,
+    start,
   };
 }
 
-function Report({ year, entries, lines }: { year: number; entries: LedgerEntry[]; lines: BankLine[] }) {
+function Report({ year, entries, lines, start }: { year: number; entries: LedgerEntry[]; lines: BankLine[]; start: number | null }) {
   const { busy, run } = useAction();
-  const r = buildReport(year, entries, lines);
+  const r = buildReport(year, entries, lines, start);
   const rows = (xs: [string, number][]) => xs.filter(([, n]) => n).map(([c, n]) => (
     <div key={c} className="rep-line"><span>{c}</span><span>{money(n)}</span></div>
   ));
@@ -369,6 +449,15 @@ function Report({ year, entries, lines }: { year: number; entries: LedgerEntry[]
         <div className="rep-line total"><span>Total expenses</span><span>{money(r.totalOut)}</span></div>
 
         <div className={`rep-line net ${r.totalIn - r.totalOut < 0 ? 'neg' : 'pos'}`}><span>Net for {year}</span><span>{money(r.totalIn - r.totalOut)}</span></div>
+
+        {r.start != null && (
+          <>
+            <h3 className="section-title">Cash</h3>
+            <div className="rep-line"><span>Starting balance, Jan 1</span><span>{money(r.start)}</span></div>
+            <div className="rep-line"><span>Net for {year}</span><span>{r.totalIn - r.totalOut < 0 ? '−' : '+'}{money(Math.abs(r.totalIn - r.totalOut))}</span></div>
+            <div className="rep-line total"><span>{year === new Date().getFullYear() ? 'Cash on hand today' : `Ending balance, Dec 31`}</span><span>{money(r.start + r.totalIn - r.totalOut)}</span></div>
+          </>
+        )}
 
         {(r.rideIn > 0 || r.rideOut > 0) && (
           <>

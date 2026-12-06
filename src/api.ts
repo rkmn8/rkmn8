@@ -93,6 +93,10 @@ export interface Api {
   /** Adds bank lines, skipping ones already imported; returns how many were new. */
   addBankLines(lines: NewBankLine[]): Promise<number>;
   matchBankLine(lineId: string, entryId: string | null): Promise<void>;
+  /** Starting (Jan 1) balances that were entered, by year. */
+  listOpeningBalances(): Promise<Record<number, number>>;
+  /** Sets a year's starting balance, or clears it (null) so it carries over from the year before. */
+  setOpeningBalance(year: number, amount: number | null): Promise<void>;
 }
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;

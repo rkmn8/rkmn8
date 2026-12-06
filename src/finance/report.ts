@@ -37,6 +37,15 @@ export async function reportPdf(r: ReportData, entries: LedgerEntry[]): Promise<
 
   y += 6; rule(); line(`Net for ${r.year}`, money(r.totalIn - r.totalOut), { bold: true, size: 13 });
 
+  if (r.start != null) {
+    heading('Cash');
+    const net = r.totalIn - r.totalOut;
+    line('Starting balance, January 1', money(r.start), { indent: 10 });
+    line(`Net for ${r.year}`, `${net < 0 ? '-' : '+'}${money(Math.abs(net))}`, { indent: 10 });
+    y += 4; rule();
+    line(r.year === new Date().getFullYear() ? `Balance as of ${niceDate(new Date().toISOString().slice(0, 10))}` : 'Ending balance, December 31', money(r.start + net), { bold: true });
+  }
+
   if (r.rideIn || r.rideOut) {
     heading('Annual ride');
     line('Registration, raffle and 50/50', money(r.rideIn), { indent: 10 });
